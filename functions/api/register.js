@@ -7,7 +7,7 @@
 // GET (admin only, Firebase ID token of an ADMIN_EMAILS account): ?event=... -> every registration, newest first.
 //   Admin > Registrations on the site shows them and downloads a CSV for the calendar invite.
 
-const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev'];
+const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev', 'https://aastrafinai.com', 'https://www.aastrafinai.com'];
 const ADMIN_EMAILS = ['sagarpatro604@gmail.com'];
 const EVENTS = ['meet-4'];   // open for sign-up now; older events stay readable in Admin (GET takes any event id)
 

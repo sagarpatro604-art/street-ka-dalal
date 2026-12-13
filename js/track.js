@@ -4,7 +4,7 @@
 // Time is counted in 5-second steps only while the page is on screen AND the person touched / scrolled / typed in the
 // last 2 minutes (5 minutes on Reels, where people watch without touching). A tab left open adds nothing.
 // Sends happen only on the live site (street-ka-dalal.pages.dev), never on a local preview.
-const LIVE = location.hostname === 'street-ka-dalal.pages.dev';
+const LIVE = ['street-ka-dalal.pages.dev', 'aastrafinai.com', 'www.aastrafinai.com'].includes(location.hostname);
 const API = '/api/track';
 const STEP = 5000, SEND_EVERY = 120000, NEW_VISIT_AFTER = 30 * 60000;
 

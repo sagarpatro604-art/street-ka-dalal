@@ -1684,7 +1684,7 @@ async function viewResearchItem(id) {
 const lbHelp = () => ({ esc, pageHead, fDate, ic, after });
 const viewLibrary = () => LB.libraryHome(lbHelp());
 // Discover access: 60 days free from the first visit, then Premium (coupon). The start date lives on the server.
-const PREMIUM_API = location.hostname.endsWith('pages.dev') ? '/api/premium' : 'https://street-ka-dalal.pages.dev/api/premium';
+const PREMIUM_API = (location.hostname.endsWith('pages.dev') || location.hostname.endsWith('aastrafinai.com')) ? '/api/premium' : 'https://street-ka-dalal.pages.dev/api/premium';
 let premCache = null;
 async function premium(force) {
   if (A.state.demo) {
@@ -1905,7 +1905,7 @@ const ACTS = {
     box.textContent = 'Checking…';
     try {
       const t = await A.idToken();
-      const url = location.hostname.endsWith('pages.dev') ? '/api/dalal?health=1' : DALAL_API + '?health=1';
+      const url = (location.hostname.endsWith('pages.dev') || location.hostname.endsWith('aastrafinai.com')) ? '/api/dalal?health=1' : DALAL_API + '?health=1';
       const r = await fetch(url, { headers: { Authorization: `Bearer ${t}` } });
       const d = await r.json();
       const h = d.health || {};

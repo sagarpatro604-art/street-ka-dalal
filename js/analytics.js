@@ -63,7 +63,7 @@ async function getJson(h, url) {
   const r = await fetch(url, { headers: t ? { Authorization: `Bearer ${t}` } : {}, signal: AbortSignal.timeout(25000) });
   return r.json().catch(() => ({ error: 'no answer' }));
 }
-const TRACK = location.hostname.endsWith('pages.dev') ? '/api/track' : 'https://street-ka-dalal.pages.dev/api/track';
+const TRACK = (location.hostname.endsWith('pages.dev') || location.hostname.endsWith('aastrafinai.com')) ? '/api/track' : 'https://street-ka-dalal.pages.dev/api/track';
 async function loadAll(h, force) {
   if (h.A.state.demo) { if (!S.base || force) { S.base = demoData(); S.cache = { [S.range]: demoTrack(S.range) }; } else S.cache[S.range] ||= demoTrack(S.range); S.at = Date.now(); return; }
   if (!S.base || force || Date.now() - S.at > 10 * 60000) {

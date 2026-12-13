@@ -8,7 +8,7 @@
 //   for Admin > Persona test (levels, styles, word familiarity, market moments, CSV).
 // (Version v1, the knowledge quiz of the first day, was replaced before anyone played; its table quiz_results is unused.)
 
-const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev'];
+const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev', 'https://aastrafinai.com', 'https://www.aastrafinai.com'];
 const ADMIN_EMAILS = ['sagarpatro604@gmail.com'];
 const VERSIONS = ['v2'];
 

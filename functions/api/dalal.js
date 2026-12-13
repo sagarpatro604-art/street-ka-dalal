@@ -15,7 +15,7 @@
 //   GEMINI_MODELS   (optional preferred models, tried first; otherwise Dalal picks the newest available "flash" models)
 //   FIREBASE_PROJECT_ID (default street-ka-dalal)
 
-const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev', 'https://sagarpatro604-art.github.io'];
+const ALLOWED_ORIGINS = ['https://street-ka-dalal.pages.dev', 'https://aastrafinai.com', 'https://www.aastrafinai.com', 'https://sagarpatro604-art.github.io'];
 const ADMIN_EMAILS = ['sagarpatro604@gmail.com'];
 
 /* ------------------------------------------------------------ helpers */
