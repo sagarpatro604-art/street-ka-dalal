@@ -7,7 +7,7 @@
 <meta name="description" content="What kind of investor are you? A few quick questions about you and 5 virtual market moments. Find your investor persona, see your virtual profit or loss, and get a Proud Investor certificate. Free, about 3 minutes.">
 <meta property="og:title" content="What kind of investor are you? · Street ka Dalal">
 <meta property="og:description" content="Quick questions about you, 5 virtual market moments, one persona and a Proud Investor certificate. Free, about 3 minutes.">
-<meta property="og:image" content="https://street-ka-dalal.pages.dev/icons/icon-512.png">
+<meta property="og:image" content="https://aastrafinai.com/icons/icon-512.png">
 <meta name="theme-color" content="#0b1e14">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -301,7 +301,7 @@ footer{position:relative;z-index:1;padding:20px 0 40px;color:rgba(233,220,195,.5
 (() => {
 'use strict';
 const VER = 'v2';
-const SITE = 'https://street-ka-dalal.pages.dev';
+const SITE = 'https://aastrafinai.com';
 const LINKS = { ig: 'https://www.instagram.com/sagarpatro604/', igHandle: '@sagarpatro604', li: 'https://www.linkedin.com/in/sagarpps', bhIg: 'https://www.instagram.com/bhuvan_psri/', bhHandle: '@bhuvan_psri', bhLi: 'https://www.linkedin.com/in/bhuvan-pasari-8944b5250', wa: 'https://chat.whatsapp.com/DUdUxpofHqE9auMNtDyZYr', tg: 'https://t.me/sagar00024' };
 // The reel shown on the results page: put the code from the reel's link (instagram.com/reel/<CODE>/). Empty = profile card only.
 const FEATURED_REEL = '';
@@ -866,7 +866,7 @@ async function makeCert(res, lv, styleName) {
   });
   seal(c, W / 2, 950, 92, lv);
   c.font = '600 16px system-ui, sans-serif'; c.fillStyle = 'rgba(233,220,195,.5)';
-  c.fillText(`street-ka-dalal.pages.dev/quiz   ·   Instagram ${LINKS.igHandle}  ${LINKS.bhHandle}   ·   For learning only. Not investment advice.`, W / 2, H - 70);
+  c.fillText(`aastrafinai.com/quiz   ·   Instagram ${LINKS.igHandle}  ${LINKS.bhHandle}   ·   For learning only. Not investment advice.`, W / 2, H - 70);
   return new Promise((r) => cv.toBlob(r, 'image/png'));
 }
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
