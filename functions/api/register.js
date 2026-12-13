@@ -1,7 +1,7 @@
 // Community session registration (Cloudflare Pages Function, /api/register), used by session.html.
 //
 // POST (anyone, no sign-in): { event, name, email, attended, consent, website } -> saved in the D1 table
-//   `registrations` (binding DALAL_DB, the same free database as Dalal's counter). One row per event + email;
+//   `registrations` (binding DALAL_DB, the same free database as AASTRA's counter). One row per event + email;
 //   registering again updates it. `website` is a hidden honeypot field: bots fill it, people never see it.
 //   At most 8 registrations a day from one network (IP hash, never the IP itself).
 // GET (admin only, Firebase ID token of an ADMIN_EMAILS account): ?event=... -> every registration, newest first.

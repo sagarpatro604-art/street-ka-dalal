@@ -13,7 +13,7 @@ export const firebaseConfig = {
 // rules enforce the same list, so editing it here alone does not grant access.
 export const ADMIN_EMAILS = ['sagarpatro604@gmail.com'];
 
-// Community links Dalal shares when he greets members. Leave a link empty to hide that button.
+// Community links AASTRA shares when he greets members. Leave a link empty to hide that button.
 export const SOCIAL = {
   whatsapp: 'https://chat.whatsapp.com/DUdUxpofHqE9auMNtDyZYr',
   instagram: 'https://www.instagram.com/sagarpatro604/',
@@ -21,10 +21,10 @@ export const SOCIAL = {
   telegram: '',
 };
 
-// Where Dalal's server lives (a Cloudflare Pages Function). The github.io copy of the site calls it there.
+// Where AASTRA's server lives (a Cloudflare Pages Function). The github.io copy of the site calls it there.
 export const DALAL_API = 'https://street-ka-dalal.pages.dev/api/dalal';
 
 export const SITE = {
-  name: 'Aastra',
+  name: 'AASTRA Fin AI',
   tagline: 'Screeners, results and sector views on NSE data, free for our community.',
 };

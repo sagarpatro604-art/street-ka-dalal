@@ -1,10 +1,10 @@
-# Cloudflare Pages settings for Aastra. The site is plain files (no build step).
+# Cloudflare Pages settings for AASTRA Fin AI. The site is plain files (no build step).
 # The Gemini key is NOT here: it is an encrypted secret (GEMINI_API_KEY) set in the Cloudflare dashboard.
 name = "street-ka-dalal"
 pages_build_output_dir = "."
 compatibility_date = "2026-10-01"
 
-# Dalal's per-member daily question counter
+# AASTRA's per-member daily question counter
 [[kv_namespaces]]
 binding = "DALAL_KV"
 id = "2114a16217274c82be7d87229bc63670"
@@ -13,7 +13,7 @@ id = "2114a16217274c82be7d87229bc63670"
 DALAL_DAILY_LIMIT = "10"
 FIREBASE_PROJECT_ID = "street-ka-dalal"
 
-# Dalal's daily question counter and small caches (free: 100,000 writes / 5M reads a day)
+# AASTRA's daily question counter and small caches (free: 100,000 writes / 5M reads a day)
 [[d1_databases]]
 binding = "DALAL_DB"
 database_name = "dalal-db"

@@ -1,4 +1,4 @@
-// Results Plus (Sagar 2026-11-21: "earning pulse add in Aastra"): what the price did after results.
+// Results Plus (Sagar 2026-11-21: "earning pulse add in AASTRA Fin AI"): what the price did after results.
 //   Reactions: every result's gap at the open (held or filled), result-day move, move since, against the stock's own
 //              usual daily range; lists of the season's biggest moves, breakouts, mismatches, guidance changes.
 //   Sectors after results: sectors / industries / themes ranked by the move after their companies reported + a map.

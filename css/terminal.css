@@ -1,4 +1,4 @@
-/* Stock watch (the main screen), heatmap, compare and the Dalal side drawer. Same structure as our Confluence Desk /
+/* Stock watch (the main screen), heatmap, compare and the AASTRA side drawer. Same structure as our Confluence Desk /
    Discovery Desk main pages; colours and type are the look kit tokens (look_kit.css). */
 
 /* ---------------------------------------------------------------- the top bar, terminal style */
@@ -118,7 +118,7 @@ body.term .foot { display: none; }
 .chip { font-weight: var(--fw-med); }
 .up { color: var(--pos); } .down { color: var(--neg); }
 
-/* ---------------------------------------------------------------- Dalal as a side drawer */
+/* ---------------------------------------------------------------- AASTRA as a side drawer */
 .dalal-panel { top: var(--top-h, 57px); right: 0; bottom: 0; height: auto; width: min(420px, 100vw); border-radius: 0; border: 0; border-left: 1px solid var(--line-2); background: var(--bg-2); box-shadow: var(--shadow); }
 .dalal-panel footer { background: var(--bg-2); border-top: 1px solid var(--line); }
 .dmsgs { background: var(--bg-2); }
@@ -139,7 +139,7 @@ body.term .foot { display: none; }
   .dalal-panel { width: 100vw; }
 }
 
-/* the peeking mascot would sit on the chart: on the stock-watch screen Dalal opens from the "Ask Dalal" button */
+/* the peeking mascot would sit on the chart: on the stock-watch screen AASTRA opens from the "Ask AASTRA" button */
 body.term .dalal-peek { display: none; }
 .tw-row:focus, .tw-list:focus { outline: none; }
 

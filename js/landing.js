@@ -12,7 +12,7 @@ const LINKS = {
   bhuvanIg: 'https://www.instagram.com/bhuvan_psri/', bhuvanLi: 'https://www.linkedin.com/in/bhuvan-pasari-8944b5250',
 };
 const FOUNDERS = [
-  // Sagar 2026-12-13: the brand is now Aastra (aastrafinai.com); logo and tagline still to be finalised
+  // Sagar 2026-12-13: the brand is now AASTRA Fin AI (aastrafinai.com); logo and tagline still to be finalised
   { name: 'K. Sagar Patro', role: 'Research and trading', img: 'icons/founder-sagar.webp', ig: LINKS.sagarIg, igH: '@sagarpatro604', li: LINKS.sagarLi,
     bio: '<b>Three years in the Indian markets</b>, trading and investing his own <b>₹50 lakh portfolio</b>. Earlier at <b>Digit Insurance</b> and <b>Vayu Capital</b>, working on financial modelling and equity research. Studied Capital Markets and Trading (CMT) at <b>Masters\' Union</b>, after a BBA in Finance from <b>Jain University</b>.',
     tags: ['Ex Digit Insurance', 'Ex Vayu Capital', 'Financial modelling', 'Equity research', 'CMT, Masters\' Union', 'BBA Finance, Jain University'] },
@@ -52,12 +52,12 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-layer lx-lit" id="lxLit"></div>
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
-      <a class="lx-brand" href="#/" data-go="top">${logo}<span>Aastra</span></a>
+      <a class="lx-brand" href="#/" data-go="top">${logo}<span>AASTRA Fin AI</span></a>
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a></div>
       ${launch}
     </nav>
     <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an institution.</span></h1></div>
-    <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and Dalal, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
+    <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
     <div class="lx-br">
       <p>Move your cursor across the chart: Nifty 50, day by day. Behind it, every scan, result and flow we track for you.</p>
       ${inApp && !member ? '<p class="lx-warn">Open this page in Chrome or Safari to sign in: Google does not allow it inside Instagram or Facebook. <button class="lx-copy" data-act="copyLink" type="button">Copy link</button></p>' : ''}
@@ -85,7 +85,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
 
   <section class="lx-moto" id="lxMission"><div class="lx-eyebrow center">Our mission</div>
     <h2>"Read the market like an institution.<br>Decide like an owner."</h2>
-    <p>Aastra puts the research a desk would use into the hands of every learning investor: free, in plain words, and with the source of every number on the page.</p></section>
+    <p>AASTRA Fin AI puts the research a desk would use into the hands of every learning investor: free, in plain words, and with the source of every number on the page.</p></section>
   <section class="lx-values">${VALUES.map(([t, d, i]) => `<div class="lx-v"><span class="lx-ico">${ic(i, 22)}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</section>
 
   <section class="lx-comm" id="lxCommunity"><div class="lx-eyebrow center">The community</div><h2>Learn with us</h2>
@@ -98,7 +98,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
 
   <section class="lx-thanks"><div class="lx-tin"><h2>Thank you for learning with us</h2><p>Here is to sharper decisions and calmer conviction. Let us read the market together.</p>
     ${member ? '<button class="lx-cta lg" data-act="enterTerminal" type="button">Launch terminal</button>' : `<button class="lx-cta lx-google lg" data-act="signIn" type="button">${google}<span>Continue with Google</span></button>`}</div></section>
-  <div class="lx-disc">For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. Aastra by K. Sagar Patro and Bhuvan Pasari.</div>
+  <div class="lx-disc">For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA Fin AI by K. Sagar Patro and Bhuvan Pasari.</div>
 </div>`;
 }
 

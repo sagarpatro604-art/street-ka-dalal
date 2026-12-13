@@ -5,7 +5,7 @@
 // Sources (all read in the admin's browser, nothing new is published):
 //   Firestore users      every member, joined (firstSeen) and last seen, device         -> growth, dormant, devices
 //   Firestore logins     every page load of a signed-in member (deleted after 90 days)   -> active members before tracking
-//   Firestore asks       Dalal questions (deleted after 90 days)
+//   Firestore asks       AASTRA questions (deleted after 90 days)
 //   /api/track (D1)      time on the site by section, hour, visit, device, from 24-Nov-2026 (functions/api/track.js)
 //   /api/premium, /api/quiz, /api/register   Discover trial, persona test, meet sign-ups
 // Logins and asks are copied into this browser (localStorage) and only new rows are read on the next open, so the
@@ -221,7 +221,7 @@ function build(h) {
   });
   // devices: tracked visits in the window, plus every member's last device
   const devM = new Map(); B.members.forEach((m) => { const d = String(m.device || 'Unknown').split(' · ')[0]; devM.set(d, (devM.get(d) || 0) + 1); });
-  // Dalal + features
+  // AASTRA + features
   const asks30 = B.asks.filter(([, at]) => dayOf(at) >= addDays(t, -29));
   const prem = B.prem || {}, ac = prem.access || [];
   const people = (T.people || []).map((p) => { const m = memByUid.get(p.who) || {}; return { ...p, name: m.name || p.name || '(member)', email: m.email || p.email || '', joined: m.firstSeen, lastSeen: m.lastSeen || p.last, asks: B.asks.filter(([u, at]) => u === p.who && dayOf(at) >= T.from).length }; });
@@ -240,7 +240,7 @@ export async function viewAnalytics(h) {
   const gName = { day: 'day', week: 'week', month: 'month' }[g];
   const trackNote = T.error ? `<p class="notice">Time tracking could not be read: ${esc(T.error)}</p>`
     : !T.since ? '<p class="notice">Time tracking started on 24 Nov 2026 and has no visits yet. Time, sections, hours and visit numbers fill in from the first member visit.</p>'
-    : `<p class="sub">Time on the site is counted since ${h.fDate(T.since)} (only while the page is on screen and in use; your own visits are not counted). Members joined, active members and Dalal questions go back further.</p>`;
+    : `<p class="sub">Time on the site is counted since ${h.fDate(T.since)} (only while the page is on screen and in use; your own visits are not counted). Members joined, active members and AASTRA questions go back further.</p>`;
   const card = (title, sub, inner, wide) => `<section class="card an-card${wide ? ' an-wide' : ''}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${inner}</section>`;
   const stat = (v, l, s) => `<div><b>${v}</b><span>${l}</span>${s ? `<small class="an-s">${s}</small>` : ''}</div>`;
   const cur = X.inP.get(X.ps[X.ps.length - 1]), prev = X.inP.get(X.ps[X.ps.length - 2]);
@@ -248,19 +248,19 @@ export async function viewAnalytics(h) {
   const online = T.online || [];
   const funnel = [
     { label: 'Members', v: B.members.length }, { label: 'Active in last 30 days', v: X.mau },
-    { label: 'Opened Discover', v: X.prem.total || X.ac.length }, { label: 'Asked Dalal (30 days)', v: new Set(X.asks30.map((a) => a[0])).size },
+    { label: 'Opened Discover', v: X.prem.total || X.ac.length }, { label: 'Asked AASTRA (30 days)', v: new Set(X.asks30.map((a) => a[0])).size },
     { label: 'Premium (coupon)', v: X.ac.filter((x) => x.mode === 'premium').length },
   ];
   const secRows = X.tops.filter((r) => r.k !== 'admin').map((r) => ({ label: secName(r.k), v: Math.round(r.secs / 60), r }));
   const table = (rows) => {
-    const head = ['Period', 'Joined', 'Total members', 'Active members', 'New among active', 'Visitors (not signed in)', 'Hours on site', 'Min per active member', 'Visits', 'Avg visit', 'Dalal questions', 'Persona tests', 'Meet sign-ups'];
+    const head = ['Period', 'Joined', 'Total members', 'Active members', 'New among active', 'Visitors (not signed in)', 'Hours on site', 'Min per active member', 'Visits', 'Avg visit', 'AASTRA questions', 'Persona tests', 'Meet sign-ups'];
     return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((x, i) => `<th class="${i ? 'r' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td class="${i ? 'r' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   };
   const tableRows = X.ps.slice().reverse().map((p) => {
     const x = X.inP.get(p), i = X.ps.indexOf(p);
     return [pLabel(p, g, true), num(x.joins), num(X.total[i]), num(x.active.size), num(x.newA), num(x.visitors), (x.msecs / 3600).toFixed(1), x.tracked.size ? (x.msecs / 60 / x.tracked.size).toFixed(1) : '-', num(x.visits), x.visits ? mins(x.vsecs / x.visits) : '-', num(x.asks), num(x.quiz), num(x.regs)];
   });
-  S.csv = [['Period', 'Joined', 'Total members', 'Active members', 'New among active', 'Visitors', 'Hours on site', 'Min per active member', 'Visits', 'Avg visit min', 'Dalal questions', 'Persona tests', 'Meet sign-ups'],
+  S.csv = [['Period', 'Joined', 'Total members', 'Active members', 'New among active', 'Visitors', 'Hours on site', 'Min per active member', 'Visits', 'Avg visit min', 'AASTRA questions', 'Persona tests', 'Meet sign-ups'],
     ...X.ps.map((p, i) => { const x = X.inP.get(p); return [p, x.joins, X.total[i], x.active.size, x.newA, x.visitors, (x.msecs / 3600).toFixed(2), x.tracked.size ? (x.msecs / 60 / x.tracked.size).toFixed(1) : '', x.visits, x.visits ? (x.vsecs / x.visits / 60).toFixed(1) : '', x.asks, x.quiz, x.regs]; })];
   const LEN = ['Under 1 min', '1 to 5 min', '5 to 15 min', '15 to 30 min', '30 to 60 min', 'Over 1 hour'];
 
@@ -297,7 +297,7 @@ export async function viewAnalytics(h) {
     ${card('How often members come (last 30 days)', `Of the ${num(X.mau)} members active in the last 30 days, how many different days each came.`, hbars(h, X.grp, { sub: (r) => ` ${pc(r.v, X.mau)}%`, label: 130 }))}
     ${card('From member to power user', 'Each step is a share of all members.', hbars(h, funnel, { sub: (r) => ` ${pc(r.v, B.members.length)}%`, color: 'var(--green)', label: 170 }))}
     ${card('Devices', 'Bars = visits in the window by device (tracked). Below: every member\'s last device.', `${hbars(h, (T.devices || []).map((d) => ({ label: d.dev, v: d.sessions, d })), { sub: (r) => ` visits · ${num(r.d.people)} people`, label: 90 })}<p class="sub" style="margin-top:10px">${[...X.devM.entries()].sort((a, b) => b[1] - a[1]).map(([d, n]) => `${esc(d)} ${n}`).join(' · ')}</p>`)}
-    ${card(`Dalal questions by ${gName}`, `${num(X.asks30.length)} questions from ${num(new Set(X.asks30.map((a) => a[0])).size)} members in the last 30 days. Gold line = members asking.`, bars(h, pts((x) => [x.asks]), { colors: ['var(--plum, var(--green))'], names: ['Questions'], line: X.ps.map((p) => X.inP.get(p).askers.size), lineName: 'Members asking' }))}
+    ${card(`AASTRA questions by ${gName}`, `${num(X.asks30.length)} questions from ${num(new Set(X.asks30.map((a) => a[0])).size)} members in the last 30 days. Gold line = members asking.`, bars(h, pts((x) => [x.asks]), { colors: ['var(--plum, var(--green))'], names: ['Questions'], line: X.ps.map((p) => X.inP.get(p).askers.size), lineName: 'Members asking' }))}
     ${card(`Persona test and meet sign-ups by ${gName}`, `${num(B.quiz.length)} persona tests and ${num(B.regs.reduce((s, r) => s + r.rows.length, 0))} meet sign-ups in all (${B.regs.map((r) => `${r.ev} ${r.rows.length}`).join(', ')}).`, bars(h, pts((x) => [x.quiz, x.regs]), { colors: ['var(--gold)', 'var(--sky)'], names: ['Persona tests', 'Meet sign-ups'] }))}
     ${card('Do new members come back? (weekly groups)', 'Each row = members who joined that week. Columns = share who came back in week 0 (after their first day), 1, 2 ... after joining.', `<div class="tbl-wrap"><table class="tbl an-coh"><thead><tr><th>Joined week</th><th class="r">Joined</th>${Array.from({ length: 8 }, (_, k) => `<th class="r">Wk ${k}</th>`).join('')}</tr></thead><tbody>${X.cohorts.map((c) => `<tr><td>${pLabel(c.wk, 'week')}</td><td class="r">${c.n}</td>${c.cols.map((v) => `<td class="r" style="${v != null && c.n ? `background:color-mix(in srgb, var(--green) ${Math.round(v * 0.8)}%, transparent)` : ''}">${v == null || !c.n ? '' : v + '%'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, true)}
   </div>
@@ -305,7 +305,7 @@ export async function viewAnalytics(h) {
     ${h.table('anPeople', X.people, [
       { k: 'name', label: 'Member', fmt: (p) => `<b>${esc(p.name)}</b><span class="sub">${esc(p.email)}</span>` },
       { k: 'secs', label: 'Time', fmt: (p) => mins(p.secs), cls: 'r' }, { k: 'days', label: 'Days came', cls: 'r' }, { k: 'sessions', label: 'Visits', cls: 'r' },
-      { k: 'views', label: 'Pages opened', cls: 'r' }, { k: 'asks', label: 'Dalal Qs', cls: 'r' }, { k: 'dev', label: 'Device', fmt: (p) => esc(p.dev || '-') },
+      { k: 'views', label: 'Pages opened', cls: 'r' }, { k: 'asks', label: 'AASTRA Qs', cls: 'r' }, { k: 'dev', label: 'Device', fmt: (p) => esc(p.dev || '-') },
       { k: 'joined', label: 'Joined', fmt: (p) => h.fDate(dayOf(p.joined)) }, { k: 'lastSeen', label: 'Last seen', fmt: (p) => h.ago(p.lastSeen) },
     ], 'No tracked visits in this window yet.')}</section>
   <section class="card flush"><div class="card-head pad"><h2>${gName[0].toUpperCase() + gName.slice(1)} by ${gName}: every number</h2><span class="sub">Newest first. Download CSV for the same table.</span></div>${table(tableRows)}</section>

@@ -172,13 +172,13 @@ export async function deletePost(id) {
   await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'posts', id));
 }
 
-/* ---------- Dalal (the AI buddy) ---------- */
+/* ---------- AASTRA (the AI buddy) ---------- */
 export async function idToken() {
   if (state.demo || !fb?.a.currentUser) return null;
   return fb.a.currentUser.getIdToken();
 }
 
-// What members ask Dalal: kept for the admin (question + a short copy of the answer).
+// What members ask AASTRA: kept for the admin (question + a short copy of the answer).
 export async function logAsk({ q, a, web, model }) {
   const u = state.user;
   if (!u) return;
@@ -196,7 +196,7 @@ export async function listAsks(n = 200) {
   return out;
 }
 
-// Housekeeping (admin only): login rows and Dalal questions older than `days` are removed so the free
+// Housekeeping (admin only): login rows and AASTRA questions older than `days` are removed so the free
 // database never fills up. Members and posts are never touched. A few hundred per visit at most.
 export async function purgeOld(days = 90) {
   if (state.demo || !isAdmin()) return 0;

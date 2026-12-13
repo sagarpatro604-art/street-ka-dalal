@@ -211,7 +211,7 @@ function viewSignInCard() {
   return `<section class="welcome">
     <div class="welcome-card">
       ${LOGO}
-      <h1>Aastra</h1>
+      <h1>AASTRA Fin AI</h1>
       <p class="lede">${esc(SITE.tagline)}</p>
       ${inApp ? `<div class="notice"><b>Open this page in Chrome or Safari to sign in.</b><br>Google doesn't allow sign-in inside Instagram or Facebook's built-in browser. Tap ⋮ or ⋯ and choose "Open in browser", or copy the link.<button class="btn ghost sm" data-act="copyLink">${ic('copy', 15)} Copy link</button></div>` : ''}
       <button class="btn google" data-act="signIn">${GOOGLE}<span>Continue with Google</span></button>
@@ -620,9 +620,9 @@ async function viewStock(sym, embed = false) {
     </section>
   </div>
   <section class="card"><div class="card-head"><h2>In the news ${feed.updated ? `<span class="k-pill ${(Date.now() - new Date(feed.updated)) / 3600000 > 12 ? 'warn' : 'ok'}" title="When our news feed last updated">News ${ago(feed.updated)}</span>` : ''}</h2><a href="https://news.google.com/search?q=${encodeURIComponent('"' + String(x.n || sym).replace(/\s+(limited|ltd\.?)$/i, '') + '"')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">More on Google News →</a></div>
-    ${inNews.length ? `<ul class="heads-list">${inNews.map(headItem).join('')}</ul>` : '<p class="sub">No headlines about this company in the last 7 days from our sources. Ask Dalal, he searches the latest news live.</p>'}
+    ${inNews.length ? `<ul class="heads-list">${inNews.map(headItem).join('')}</ul>` : '<p class="sub">No headlines about this company in the last 7 days from our sources. Ask AASTRA, he searches the latest news live.</p>'}
   </section>
-  <p class="sub legend">Facts from NSE and public company data via Sector Scope. Not investment advice, please do your own research. Ask Dalal for more about ${esc(sym)}.</p>`;
+  <p class="sub legend">Facts from NSE and public company data via Sector Scope. Not investment advice, please do your own research. Ask AASTRA for more about ${esc(sym)}.</p>`;
 }
 
 /* ---------------- quarterly results (copy of Sector Scope > Equity Research > Earnings) ---------------- */
@@ -1299,7 +1299,7 @@ async function viewHeadlines() {
       <h2 style="margin-top:16px">Why today's movers moved</h2>
       ${movers.length ? movers.map((x) => `<div class="mv-news">${symLink(x.sym)} <b class="${tone(x.ret)}">${pct(x.ret, 1)}</b>
         <ul>${mv[x.sym].map((h) => `<li><a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.t)}</a> <span class="sub inline">· ${esc(h.s)}</span></li>`).join('')}</ul></div>`).join('') : '<p class="sub">No news found for today\'s biggest movers.</p>'}
-      <p class="sub">Headlines link to the publisher. Aastra only lists them.</p></aside>
+      <p class="sub">Headlines link to the publisher. AASTRA Fin AI only lists them.</p></aside>
   </div>`;
 }
 
@@ -1361,7 +1361,7 @@ async function viewPost(id) {
     ${p.summary ? `<p class="lede">${esc(p.summary)}</p>` : ''}
     ${p.cover ? `<img class="post-hero" src="${esc(p.cover)}" alt="">` : ''}
     <div class="prose">${md(p.body)}</div>
-    <p class="by">By ${esc(p.author || 'Aastra')}</p>
+    <p class="by">By ${esc(p.author || 'AASTRA Fin AI')}</p>
   </article>`;
 }
 
@@ -1377,7 +1377,7 @@ const DAY_PLAN = [
   ['Next morning ~7 AM', "Sector Scope checks Upstox's own candle against NSE's close (audit, nothing changes on the site)"],
 ];
 const OTHER_PLAN = [['Weekly', 'Company fundamentals and shareholding (each company refetched every 7 days)'], ['Monthly', 'Mutual fund buying, when the new month\'s AMC file is imported (~10th–15th)'],
-  ['As released', 'India macro figures (CPI, IIP, GDP, repo...)'], ['Live', 'Dalal answers (site data + Google News at the moment you ask)'], ['~1 minute after a change', 'Site features; open tabs reload themselves within 10 minutes']];
+  ['As released', 'India macro figures (CPI, IIP, GDP, repo...)'], ['Live', 'AASTRA answers (site data + Google News at the moment you ask)'], ['~1 minute after a change', 'Site features; open tabs reload themselves within 10 minutes']];
 const DAILY_KEYS = ['prices', 'indices', 'breadth', 'fiidii', 'screeners', 'sectors', 'stocks', 'filings'];
 
 // Windows task times: "06-10-2026 05:15:00 PM" -> "Tue, 6 Oct, 5:15 PM"; "08:45:00 PM" -> "8:45 PM"
@@ -1431,7 +1431,7 @@ async function adminUpdates() {
   // the 30-minute news push is newer than the last full publish for headlines and filings
   const lv = await liveNews();
   const istMin = (z) => { const d = new Date(z); return isNaN(d) ? null : new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16); };
-  if (lv) st.sections = st.sections.map((x) => (x.key === 'headlines' && lv.headlines?.updated ? { ...x, as_of: istMin(lv.headlines.updated), when: 'Every 30 minutes (live branch), plus every publish; Dalal also searches live' }
+  if (lv) st.sections = st.sections.map((x) => (x.key === 'headlines' && lv.headlines?.updated ? { ...x, as_of: istMin(lv.headlines.updated), when: 'Every 30 minutes (live branch), plus every publish; AASTRA also searches live' }
     : x.key === 'filings' && lv.filings?.filings ? { ...x, as_of: [newestFiling(lv.filings), x.as_of].sort().pop(), when: 'Every 30 minutes (live branch), plus every publish; shows the newest filing time' } : x));
   const last = (st.runs || [])[0] || {};
   const items = cl?.items || [];
@@ -1450,7 +1450,7 @@ async function adminUpdates() {
   const sync = st.sync || {};
   const syncCard = `<section class="card ${sync.changes?.length ? 'sync-warn' : ''}"><div class="card-head"><h2>${sync.changes?.length ? 'Sector Scope changed: the site needs an update' : 'In step with Sector Scope'}</h2><span class="sub">checked ${ago(sync.checked)} · last matched ${fDT(sync.baseline)}</span></div>
     ${sync.changes?.length ? `<ul class="plain">${sync.changes.map((c) => `<li><b>${esc(c.what)}</b> ${chip(c.kind, c.kind === 'removed' ? 'warn' : '')}${c.items?.length ? `<span class="sub">${c.items.map(esc).join(', ')}</span>` : ''}</li>`).join('')}</ul>
-      <p class="sub">Ask Claude: "update Aastra with the new Sector Scope changes". When done it marks them matched.</p>`
+      <p class="sub">Ask Claude: "update AASTRA Fin AI with the new Sector Scope changes". When done it marks them matched.</p>`
     : '<p class="sub">Nothing new in Sector Scope\'s Equity Research since the site last matched it. New pages, new data fields or changed pages there will show up here.</p>'}
     <p class="sub">${(sync.watching || []).map(esc).join(' · ')}</p></section>`;
   return `<section class="upd-hero card">
@@ -1483,7 +1483,7 @@ async function adminUpdates() {
 async function viewAdmin() {
   if (!A.isAdmin()) return '<div class="empty card">This area is for the admin.</div>';
   const t = ui.admin.tab;
-  const tabs = [['analytics', 'Analytics'], ['publisher', 'Publisher'], ['updates', 'Updates & change log'], ['members', 'Members'], ['logins', 'Login log'], ['asks', 'Dalal questions'], ['regs', 'Registrations'], ['quiz', 'Persona test'], ['premium', 'Premium'], ['status', 'Data status']];
+  const tabs = [['analytics', 'Analytics'], ['publisher', 'Publisher'], ['updates', 'Updates & change log'], ['members', 'Members'], ['logins', 'Login log'], ['asks', 'AASTRA questions'], ['regs', 'Registrations'], ['quiz', 'Persona test'], ['premium', 'Premium'], ['status', 'Data status']];
   if (!ui.purged) { ui.purged = true; A.purgeOld(90).then((n) => n && toast(`Cleaned ${n} records older than 90 days`)).catch(() => {}); }
   let body = '';
   if (t === 'analytics') {
@@ -1567,7 +1567,7 @@ async function viewAdmin() {
       time: [['15m', 'Under 15 min'], ['30m', 'About 30 min'], ['2h', '1 to 2 hours'], ['full', 'Full time']],
       goal: [['wealth', 'Long-term wealth'], ['income', 'Income from trading'], ['beatfd', 'Beat FD and inflation'], ['learn', 'Learn first'], ['thrill', 'Fun and thrill']],
       tools: [['broker', 'Broker app only'], ['tv', 'TradingView / charts'], ['screener', 'Screener websites'], ['sheets', 'Excel / Sheets'], ['options', 'Option chain tools'], ['code', 'Coding / backtests'], ['none', 'Nothing yet']],
-      learn: [['social', 'YouTube / Instagram'], ['books', 'Books'], ['courses', 'Paid courses'], ['friends', 'Friends / family'], ['tips', 'Tip groups'], ['filings', 'Reports and filings'], ['skd', 'Aastra']],
+      learn: [['social', 'YouTube / Instagram'], ['books', 'Books'], ['courses', 'Paid courses'], ['friends', 'Friends / family'], ['tips', 'Tip groups'], ['filings', 'Reports and filings'], ['skd', 'AASTRA Fin AI']],
       words: [['nifty', 'Nifty 50'], ['sensex', 'Sensex'], ['sip', 'SIP'], ['mf', 'Mutual fund'], ['sl', 'Stop loss'], ['mcap', 'Market cap'], ['ipo', 'IPO'], ['pe', 'P/E ratio'], ['brk', 'Breakout'], ['ma', 'Moving average'], ['rsi', 'RSI'], ['fii', 'FII / DII'], ['dy', 'Dividend yield'], ['prom', 'Promoter holding'], ['52w', '52-week high'], ['roce', 'ROCE'], ['fcf', 'Free cash flow'], ['oc', 'Option chain'], ['oi', 'Open interest'], ['iv', 'Implied volatility'], ['theta', 'Theta decay'], ['pcr', 'PCR'], ['ic', 'Iron condor'], ['pledge', 'Promoter pledge'], ['rs', 'Relative strength']],
     };
     const MOM = [['Nifty falls 10% in a week', ['Sell everything', 'Hold and wait', 'Check, add a little', 'Borrow and buy a lot']], ['Small-cap tip on Telegram', ['Put Rs 25,000', 'Put Rs 5,000', 'Check the company', 'Ignore it']], ['Your stock breaks out', ['Sell all', 'Hold with trailing stop', 'Buy more, no plan', 'Sell half']], ['Good results, stock falls', ['Panic sell', 'Read results and call', 'Buy more at once', 'Close the app']], ['"Pakka 5x" option', ['Go big Rs 30,000', 'Small bet Rs 3,000', 'Skip it', 'Paper trade']]];
@@ -1617,11 +1617,11 @@ async function viewAdmin() {
     const qs = await A.listAsks(200);
     const day = Date.now() - 86400000;
     body = `<div class="stats big"><div><b>${qs.filter((x) => x.at && new Date(x.at) > day).length}</b><span>questions today</span></div><div><b>${qs.length}</b><span>in the last 200</span></div><div><b>${new Set(qs.map((x) => x.uid)).size}</b><span>members asking</span></div><div><b>${qs.filter((x) => x.web).length}</b><span>used web search</span></div></div>
-    <p class="sub">What members ask Dalal, newest first. Good for spotting what to write about next. Kept for 90 days.</p>
+    <p class="sub">What members ask AASTRA, newest first. Good for spotting what to write about next. Kept for 90 days.</p>
     <section class="card flush">${table('asks', qs, [
       { k: 'at', label: 'When', fmt: (x) => `${fDT(x.at)}<span class="sub">${ago(x.at)}</span>` },
       { k: 'name', label: 'Member', fmt: (x) => `<b>${esc(x.name)}</b><span class="sub">${esc(x.email)}</span>` },
-      { k: 'q', label: 'Question → answer', fmt: (x) => `<b>${esc(x.q)}</b><details class="ans"><summary>Dalal's answer${x.web ? ' · used web' : ''}</summary><div class="prose sm">${md(x.a)}</div></details>` },
+      { k: 'q', label: 'Question → answer', fmt: (x) => `<b>${esc(x.q)}</b><details class="ans"><summary>AASTRA's answer${x.web ? ' · used web' : ''}</summary><div class="prose sm">${md(x.a)}</div></details>` },
     ], 'No questions yet.')}</section>`;
   } else if (t === 'logins') {
     const ls = await A.listLogins(300);
@@ -1636,11 +1636,11 @@ async function viewAdmin() {
       ${Object.entries(m?.sections || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v === true ? chip('OK', 'good') : esc(String(v))}</dd>`).join('')}</dl>
       ${stale ? '<p class="notice">Data is more than a day old. Check that your PC and Sector Scope were on after the close (task "SectorScope SKD Publish").</p>' : '<p class="sub">Publishes automatically on weekdays at 5:15 PM and 8:45 PM from your PC.</p>'}
     </section>
-    <section class="card"><div class="card-head"><h2>Dalal (AI buddy)</h2><button class="btn sm" data-act="dalalHealth">Check Dalal</button></div>
+    <section class="card"><div class="card-head"><h2>AASTRA (AI buddy)</h2><button class="btn sm" data-act="dalalHealth">Check AASTRA</button></div>
       <div id="dalalHealth" class="sub">Checks the Gemini key, the daily-limit store and that Gemini answers.</div>
     </section>`;
   }
-  return `${pageHead('Admin terminal', 'Aastra · control room')}
+  return `${pageHead('Admin terminal', 'AASTRA Fin AI · control room')}
   <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${k === t ? 'on' : ''}" data-act="adminTab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
 }
@@ -1910,7 +1910,7 @@ const ACTS = {
       const d = await r.json();
       const h = d.health || {};
       box.innerHTML = `<dl class="kv wide"><dt>Gemini key</dt><dd>${h.key ? chip('set', 'good') : chip('missing', 'warn')}</dd><dt>Daily-limit store</dt><dd>${h.kv ? chip(`connected${h.store ? ' · ' + h.store : ''}`, 'good') : chip('missing', 'warn')}</dd><dt>Gemini</dt><dd>${esc(h.gemini || '-')}</dd><dt>Models</dt><dd>${esc(h.models || '-')}</dd><dt>Backup 1: Groq</dt><dd>${esc(h.groq || '-')}</dd><dt>Backup 2: Claude</dt><dd>${esc(h.claude || '-')}</dd><dt>Your questions left</dt><dd>${d.left ?? '-'} / ${d.limit ?? '-'}</dd></dl>`;
-    } catch (e) { box.textContent = 'Could not reach Dalal: ' + e.message; }
+    } catch (e) { box.textContent = 'Could not reach AASTRA: ' + e.message; }
   },
   ...AN.anActs({ A, esc, num, toast, premAdmin, REG_EVENTS }, () => render()),
   adminTab: (el) => { ui.admin.tab = el.dataset.v; ui.edit = null; render(); },

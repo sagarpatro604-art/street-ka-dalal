@@ -1,6 +1,6 @@
-/* Aastra: the look kit (dark) mapped onto the site; trading-terminal pages at the end */
+/* AASTRA Fin AI: the look kit (dark) mapped onto the site; trading-terminal pages at the end */
 :root {
-  /* Aastra in the look kit (css/look_kit.css, loaded first): the old names now point at the kit's dark tokens
+  /* AASTRA Fin AI in the look kit (css/look_kit.css, loaded first): the old names now point at the kit's dark tokens
      by meaning, so every existing rule follows. Sagar 2026-11-16: trading-terminal look, "like our own apps like
      confluence desk", one look only (dark, no switch). */
   --paper: var(--surface);
@@ -350,7 +350,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 26px 24px 40px; outline: none
   .idx-meta { flex-wrap: wrap; gap: 2px 8px; font-size: var(--fs-xs); }
 }
 
-/* ---------- Dalal, the AI buddy ---------- */
+/* ---------- AASTRA, the AI buddy ---------- */
 .dalal-panel { position: fixed; right: 20px; bottom: 20px; z-index: 46; width: min(400px, calc(100vw - 24px)); height: min(620px, calc(100dvh - 110px)); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); overflow: hidden; }
 .dalal-panel[hidden] { display: none; }
 .dalal-panel header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-2); color: var(--ink); border-bottom: 1px solid var(--line); }
@@ -400,7 +400,7 @@ body.signed-out .dalal-peek, body.signed-out .dalal-panel { display: none !impor
   .foot { padding-bottom: 70px; }
 }
 
-/* Dalal peeking from the right edge of the screen (the image's right side is the "wall" he holds) */
+/* AASTRA peeking from the right edge of the screen (the image's right side is the "wall" he holds) */
 .dalal-peek { position: fixed; right: 0; bottom: 0; z-index: 45; border: 0; padding: 0; background: none; cursor: pointer; display: block; transform: translateX(105%); transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2); -webkit-tap-highlight-color: transparent; }
 .dalal-peek[hidden] { display: none; }
 .dalal-peek img { display: block; height: min(300px, 38vh); width: auto; filter: drop-shadow(-6px 6px 10px rgba(0, 0, 0, 0.35)); pointer-events: none; }
