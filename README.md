@@ -1,4 +1,4 @@
-# Street ka Dalal
+# Aastra
 
 Community site: screeners, market intelligence, mutual-fund activity, announcements and insights.
 Plain HTML/CSS/JS on GitHub Pages; Firebase for Google sign-in, members, login log and posts.

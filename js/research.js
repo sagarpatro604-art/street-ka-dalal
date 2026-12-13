@@ -32,7 +32,7 @@ export function researchList(h) {
 }
 
 function disclaimer() {
-  return `<p class="rs-disc">This is research on public market data, for education. It is not investment advice and not a recommendation to buy or sell anything. Past patterns can fail to repeat. Street ka Dalal is not a SEBI-registered adviser.</p>`;
+  return `<p class="rs-disc">This is research on public market data, for education. It is not investment advice and not a recommendation to buy or sell anything. Past patterns can fail to repeat. Aastra is not a SEBI-registered adviser.</p>`;
 }
 
 // semicircle gauge 0-100 with the five zones

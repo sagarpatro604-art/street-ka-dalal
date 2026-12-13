@@ -1,6 +1,6 @@
-/* Street ka Dalal: the look kit (dark) mapped onto the site; trading-terminal pages at the end */
+/* Aastra: the look kit (dark) mapped onto the site; trading-terminal pages at the end */
 :root {
-  /* Street ka Dalal in the look kit (css/look_kit.css, loaded first): the old names now point at the kit's dark tokens
+  /* Aastra in the look kit (css/look_kit.css, loaded first): the old names now point at the kit's dark tokens
      by meaning, so every existing rule follows. Sagar 2026-11-16: trading-terminal look, "like our own apps like
      confluence desk", one look only (dark, no switch). */
   --paper: var(--surface);

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Investor Persona Test · Street ka Dalal</title>
+<title>Investor Persona Test · Aastra</title>
 <meta name="description" content="What kind of investor are you? A few quick questions about you and 5 virtual market moments. Find your investor persona, see your virtual profit or loss, and get a Proud Investor certificate. Free, about 3 minutes.">
-<meta property="og:title" content="What kind of investor are you? · Street ka Dalal">
+<meta property="og:title" content="What kind of investor are you? · Aastra">
 <meta property="og:description" content="Quick questions about you, 5 virtual market moments, one persona and a Proud Investor certificate. Free, about 3 minutes.">
 <meta property="og:image" content="https://aastrafinai.com/icons/icon-512.png">
 <meta name="theme-color" content="#0b1e14">
@@ -279,9 +279,9 @@ footer{position:relative;z-index:1;padding:20px 0 40px;color:rgba(233,220,195,.5
 <body>
 <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
 <header class="top"><div class="wrap">
-  <a class="brand" href="./" target="_blank" rel="noopener" aria-label="Street ka Dalal">
+  <a class="brand" href="./" target="_blank" rel="noopener" aria-label="Aastra">
     <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1F4D3A"/><rect x="9" y="19.5" width="4" height="6" rx="1" fill="#E9DCC3"/><path d="M20 26V13" stroke="#C9A96E" stroke-width="1.6" stroke-linecap="round"/><rect x="18" y="15" width="4" height="8.5" rx="1" fill="#C9A96E"/><path d="M29 22V8" stroke="#E9DCC3" stroke-width="1.6" stroke-linecap="round"/><rect x="27" y="10" width="4" height="9" rx="1" fill="#E9DCC3"/><path d="M8 31h24" stroke="#C9A96E" stroke-width="1.6" stroke-linecap="round"/></svg>
-    <span>Street <em>ka</em> Dalal</span></a>
+    <span>Aastra</span></a>
   <span class="grow"></span>
   <button class="icon-btn" id="mute" title="Sound on / off" aria-label="Sound on or off"></button>
   <a class="btn ghost sm" href="./" target="_blank" rel="noopener">Open the site</a>
@@ -295,7 +295,7 @@ footer{position:relative;z-index:1;padding:20px 0 40px;color:rgba(233,220,195,.5
 <main class="wrap" id="app"></main>
 <div class="toast" id="toast"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<footer class="wrap">Street ka Dalal · For learning and fun only. Not investment advice, and no buy or sell calls.</footer>
+<footer class="wrap">Aastra · For learning and fun only. Not investment advice, and no buy or sell calls.</footer>
 
 <script>
 (() => {
@@ -328,7 +328,7 @@ const WORDS = [['nifty', 'Nifty 50', 1], ['sensex', 'Sensex', 1], ['sip', 'SIP',
   ['zeta', 'Zeta crossover', 0]];   // zeta is not a real market term: picking it trims the word score a little
 const WORD_MAX = WORDS.reduce((s, w) => s + w[2], 0);
 const TOOLS = [['broker', 'Only my broker app', 0], ['tv', 'TradingView or chart tools', 2], ['screener', 'Screener websites', 2], ['sheets', 'Excel or Google Sheets', 2], ['options', 'Option chain tools', 2], ['code', 'Coding or backtesting', 3], ['none', 'Nothing yet', 0]];
-const LEARN = [['social', 'YouTube and Instagram'], ['books', 'Books'], ['courses', 'Paid courses'], ['friends', 'Friends and family'], ['tips', 'Tip groups on WhatsApp or Telegram'], ['filings', 'Company reports and filings'], ['skd', 'Street ka Dalal and our community']];
+const LEARN = [['social', 'YouTube and Instagram'], ['books', 'Books'], ['courses', 'Paid courses'], ['friends', 'Friends and family'], ['tips', 'Tip groups on WhatsApp or Telegram'], ['filings', 'Company reports and filings'], ['skd', 'Aastra and our community']];
 const HABITS = [['h1', 'I look at the chart before I buy a stock.', 3, true], ['h2', 'I read the results or annual report before I invest in a company.', 4, true], ['h3', 'I decide my exit or stop loss before I enter a trade.', 4, true], ['h4', 'I have bought a stock just because of a tip.', 4, false]];
 // market moments: [choice, virtual P/L in rupees, discipline 0-2]; outcomes are made up for the game
 const MOMENTS = [
@@ -508,7 +508,7 @@ function intro() {
         <p class="fine">No sign-up needed. We keep your name and answers only to plan our community sessions.</p>
       </form>
     </div>
-    <div class="skd-strip"><img src="icons/dalal-head.webp" alt="" width="54" height="54" style="border-radius:50%;flex:none;border:2px solid var(--gold-2)"><p><b>Made by Street ka Dalal.</b>Screeners, pre-market, results, mutual fund flows and more, free with Google sign-in.</p><a class="btn ghost sm" href="./" target="_blank" rel="noopener" style="flex:none">Open</a></div>
+    <div class="skd-strip"><img src="icons/dalal-head.webp" alt="" width="54" height="54" style="border-radius:50%;flex:none;border:2px solid var(--gold-2)"><p><b>Made by Aastra.</b>Screeners, pre-market, results, mutual fund flows and more, free with Google sign-in.</p><a class="btn ghost sm" href="./" target="_blank" rel="noopener" style="flex:none">Open</a></div>
   </section>`;
   $('#seeOld')?.addEventListener('click', (e) => { e.preventDefault(); persona(prev, true); });
   $('#gsign').addEventListener('click', googleSignIn);
@@ -754,21 +754,21 @@ function persona(res, old) {
     </div>
     <div class="skills"><h3>Your investor profile</h3>
       ${Object.keys(DIMS).map((k) => `<div class="sk"><span>${DIMS[k]}</span><span class="tr"><i class="${res.profile[k] < 50 ? 'low' : ''}" data-w="${res.profile[k]}"></i></span><em>${res.profile[k]}%</em></div>`).join('')}
-      <div class="next"><img src="icons/dalal-head.webp" alt="" width="40" height="40" style="border-radius:50%;flex:none"><span>Strongest: <b>${DIMS[best[0]]}</b>. Grow next: <b>${DIMS[weak[0]]}</b>. A good place to start is <a href="${DIM_LINK[weak[0]][0]}" target="_blank" rel="noopener" style="color:var(--green-2);font-weight:700">${DIM_LINK[weak[0]][1]}</a> on Street ka Dalal.</span></div>
+      <div class="next"><img src="icons/dalal-head.webp" alt="" width="40" height="40" style="border-radius:50%;flex:none"><span>Strongest: <b>${DIMS[best[0]]}</b>. Grow next: <b>${DIMS[weak[0]]}</b>. A good place to start is <a href="${DIM_LINK[weak[0]][0]}" target="_blank" rel="noopener" style="color:var(--green-2);font-weight:700">${DIM_LINK[weak[0]][1]}</a> on Aastra.</span></div>
     </div>
     <div class="cert-wrap"><h3>Your Proud Investor certificate</h3><p class="sub">Download it, post it on your status, tag ${esc(LINKS.igHandle)} and ${esc(LINKS.bhHandle)}.</p>
-      <img class="cert-img" id="certImg" alt="Your Street ka Dalal Proud Investor certificate">
-      <div class="row-btns"><button class="btn gold" id="dl">Download certificate</button><button class="btn green" id="share">Share</button><a class="btn" style="background:#25D366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`I am a "${lv.name}" (${styleName}) on the Street ka Dalal investor persona test. What kind of investor are you? ${SITE}/quiz`)}">Challenge friends on WhatsApp</a></div>
+      <img class="cert-img" id="certImg" alt="Your Aastra Proud Investor certificate">
+      <div class="row-btns"><button class="btn gold" id="dl">Download certificate</button><button class="btn green" id="share">Share</button><a class="btn" style="background:#25D366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`I am a "${lv.name}" (${styleName}) on the Aastra investor persona test. What kind of investor are you? ${SITE}/quiz`)}">Challenge friends on WhatsApp</a></div>
     </div>
     <div class="follow">
       <h2>Keep learning with us</h2>
-      <p>Street ka Dalal and its community are run by Sagar and Bhuvan. Follow them and join the community.</p>
+      <p>Aastra and its community are run by Sagar and Bhuvan. Follow them and join the community.</p>
       <div class="me"><img src="icons/sagar.webp" alt="K. Sagar Patro" width="120" height="120"><div><h3>K. Sagar Patro</h3><p class="role">Research and trading</p><p>${esc(LINKS.igHandle)} on Instagram. Reels on markets, stocks and money in simple Hinglish.</p><div class="acts"><a class="btn ig-btn" href="${LINKS.ig}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Follow on Instagram</a><a class="btn li-btn" href="${LINKS.li}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm7 0h3.8v1.6h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.5Z"/></svg>LinkedIn</a></div></div></div><div class="me bh"><img src="icons/bhuvan.webp" alt="Bhuvan Pasari" width="120" height="120"><div><h3>Bhuvan Pasari</h3><p class="role">Markets and growth</p><p>${esc(LINKS.bhHandle)} on Instagram. Research, sessions and the community, every day.</p><div class="acts"><a class="btn ig-btn" href="${LINKS.bhIg}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Follow on Instagram</a><a class="btn li-btn" href="${LINKS.bhLi}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm7 0h3.8v1.6h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.5Z"/></svg>LinkedIn</a></div></div></div>
       ${FEATURED_REEL ? `<div class="reel"><iframe src="https://www.instagram.com/reel/${encodeURIComponent(FEATURED_REEL)}/embed/" loading="lazy" title="Featured reel by ${esc(LINKS.igHandle)}" allowtransparency="true" allow="encrypted-media"></iframe></div>` : ''}
       <div class="socials">
         <a class="soc wa" href="${LINKS.wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z"/></svg><span><b>WhatsApp community</b>500+ members. Daily notes and session invites.</span></a>
         <a class="soc tg" href="${LINKS.tg}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.3l-4.7-1.5c-1-.3-1-1 .2-1.5L20.4 3.2c.9-.3 1.6.2 1.5 1.1Z"/></svg><span><b>Telegram group</b>${res.a.tgbot === 'yes' || res.a.tgbot === 'maybe' ? 'You asked for the news bot: join here and we will share it first.' : 'Quant and factor investing talk.'}</span></a>
-        <a class="soc skd" href="./" target="_blank" rel="noopener"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#12301f"/><rect x="9" y="19.5" width="4" height="6" rx="1" fill="#E9DCC3"/><rect x="18" y="15" width="4" height="8.5" rx="1" fill="#C9A96E"/><rect x="27" y="10" width="4" height="9" rx="1" fill="#E9DCC3"/></svg><span><b>Open the Street ka Dalal terminal</b>Screeners, pre-market, results, MF flows and Dalal, your AI buddy. Free.</span></a>
+        <a class="soc skd" href="./" target="_blank" rel="noopener"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#12301f"/><rect x="9" y="19.5" width="4" height="6" rx="1" fill="#E9DCC3"/><rect x="18" y="15" width="4" height="8.5" rx="1" fill="#C9A96E"/><rect x="27" y="10" width="4" height="9" rx="1" fill="#E9DCC3"/></svg><span><b>Open the Aastra terminal</b>Screeners, pre-market, results, MF flows and Dalal, your AI buddy. Free.</span></a>
       </div>
     </div>
     <div style="text-align:center;margin:26px 0 0"><button class="btn ghost" id="again">Play again</button></div>
@@ -783,7 +783,7 @@ function persona(res, old) {
   $('#share').addEventListener('click', async () => {
     if (!blob) return;
     const file = new File([blob], fname, { type: 'image/png' });
-    const text = `I am a ${lv.name} (${styleName}) on the Street ka Dalal investor persona test. What kind of investor are you? ${SITE}/quiz`;
+    const text = `I am a ${lv.name} (${styleName}) on the Aastra investor persona test. What kind of investor are you? ${SITE}/quiz`;
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
       else if (navigator.share) await navigator.share({ text, url: SITE + '/quiz' });
@@ -840,7 +840,7 @@ async function makeCert(res, lv, styleName) {
   c.strokeStyle = gold(540, 545); c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - nw, 552); c.lineTo(W / 2 + nw, 552); c.stroke();
   c.fillStyle = '#d9b878'; c.beginPath(); c.moveTo(W / 2, 544); c.lineTo(W / 2 + 8, 552); c.lineTo(W / 2, 560); c.lineTo(W / 2 - 8, 552); c.closePath(); c.fill();
   c.font = '400 25px system-ui, sans-serif'; c.fillStyle = 'rgba(233,220,195,.85)';
-  c.fillText('for completing the Street ka Dalal Investor Persona Test, and is recognised as a', W / 2, 606);
+  c.fillText('for completing the Aastra Investor Persona Test, and is recognised as a', W / 2, 606);
   c.font = '700 50px Fraunces, Georgia, serif'; const lw = c.measureText(lv.name).width + 120;
   const rg = c.createLinearGradient(W / 2 - lw / 2, 0, W / 2 + lw / 2, 0); rg.addColorStop(0, 'rgba(0,0,0,.25)'); rg.addColorStop(0.5, 'rgba(0,0,0,.4)'); rg.addColorStop(1, 'rgba(0,0,0,.25)');
   c.fillStyle = rg; roundRect(c, W / 2 - lw / 2, 636, lw, 92, 46); c.fill();
@@ -882,11 +882,11 @@ function seal(c, x, y, r, lv) {
   const g = c.createRadialGradient(-20, -30, 10, 0, 0, r); g.addColorStop(0, '#fbe9bd'); g.addColorStop(0.55, '#d9b878'); g.addColorStop(1, '#8a6a2e');
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, r - 8, 0, 7); c.fill();
   c.strokeStyle = 'rgba(18,48,31,.55)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r - 20, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, r - 46, 0, 7); c.stroke();
-  const txt = 'STREET KA DALAL  ·  PROUD INVESTOR  ·  ';
+  const txt = 'AASTRA  ·  PROUD INVESTOR  ·  ';
   c.font = '800 13px system-ui, sans-serif'; c.fillStyle = '#12301f'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const step = (Math.PI * 2) / txt.length;
   [...txt].forEach((ch, i) => { c.save(); c.rotate(i * step - Math.PI / 2 + 0.05); c.translate(0, -(r - 33)); c.fillText(ch, 0, 0); c.restore(); });
-  c.font = '700 30px Fraunces, Georgia, serif'; c.fillText('SKD', 0, -4);
+  c.font = '700 22px Fraunces, Georgia, serif'; c.fillText('AASTRA', 0, -4);
   c.font = '800 12px system-ui, sans-serif'; c.fillText(String(new Date().getFullYear()), 0, 22);
   const stars = { beginner: 1, intermediate: 2, advanced: 3 }[lv.key];
   for (let i = 0; i < stars; i++) { c.save(); c.translate((i - (stars - 1) / 2) * 14, -30); c.scale(0.45, 0.45); c.beginPath(); c.moveTo(0, -12); [[3.5, -3.8], [12, -3.7], [5.2, 1.5], [7.4, 10], [0, 5], [-7.4, 10], [-5.2, 1.5], [-12, -3.7], [-3.5, -3.8]].forEach(([a, b]) => c.lineTo(a, b)); c.closePath(); c.fill(); c.restore(); }

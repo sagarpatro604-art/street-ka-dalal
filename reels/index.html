@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SKD Reels</title>
+<title>Aastra Reels</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE: a calm market companion for the metro ride; facts in plain words, never a tip.
-   IDEA: a stack of index cards from Street ka Dalal's own research desk, one fact per card, swiped like reels.
+   IDEA: a stack of index cards from Aastra's own research desk, one fact per card, swiped like reels.
    PICTURE: each card's own chart (candles, index line, bars) drawn live from NSE closes, big and first.
    COLOUR and TYPE: SKD look kit, near-black green ground, mint for up, coral for down, sand for money; Newsreader titles, Plex body.
    LAYOUT: one full-height card per swipe, phone column centred on wide screens, actions in a fixed bottom row. */
@@ -202,7 +202,7 @@ blockquote small{display:block;margin-top:8px;font:400 12px var(--sans);color:va
 <body>
 <div id="app">
   <header id="top">
-    <a class="brand" href="/" style="color:inherit">SKD <b>Reels</b></a>
+    <a class="brand" href="/" style="color:inherit">Aastra <b>Reels</b></a>
     <div class="tabs" role="group" aria-label="View">
       <button id="tabFeed" aria-pressed="true">For you</button>
       <button id="tabSaved" aria-pressed="false">Saved</button>
@@ -566,7 +566,7 @@ function setAutoplay(on) {
 /* ---------- actions */
 function cardText(c) {
   const s = c.sym && D.stocks[c.sym] ? `${c.sym}: ` : '';
-  return `${s}${c.title}\n${c.why || c.body || ''}\n\nMore on Street ka Dalal: ${D.skd}`;
+  return `${s}${c.title}\n${c.why || c.body || ''}\n\nMore on Aastra: ${D.skd}`;
 }
 function onAct(act, el) {
   const id = el.dataset.id, c = byId[id], b = el.querySelector(`[data-act=${act}]`);
@@ -659,7 +659,7 @@ function openStock(sym) {
     ${more.length ? `<h4>In today's feed</h4><div class="list">${more.slice(0, 6).map((c) => `<button data-jump="${esc(c.id)}"><span>${esc(c.title)}</span><span class="v">${esc(c.label)}</span></button>`).join('')}</div>` : ''}
     <div class="links">
       <button id="follow" aria-pressed="${mine}">${mine ? 'Following' : 'Follow this stock'}</button>
-      <a href="${D.skd}/#/stock/${encodeURIComponent(sym)}" target="_blank" rel="noopener">Street ka Dalal</a>
+      <a href="${D.skd}/#/stock/${encodeURIComponent(sym)}" target="_blank" rel="noopener">Aastra</a>
       <a href="${tv}" target="_blank" rel="noopener">TradingView</a>
       <a href="https://www.screener.in/company/${encodeURIComponent(sym)}/" target="_blank" rel="noopener">Screener</a>
     </div>

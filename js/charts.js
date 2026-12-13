@@ -1,4 +1,4 @@
-// Charts for Street ka Dalal.
+// Charts for Aastra.
 //   Time series (indices, breadth, FII/DII running totals): TradingView Lightweight Charts (free, Apache-2.0),
 //   loaded from a CDN only when a page shows a chart.
 //   Monthly / categorical bars (mutual funds, daily FII/DII): small hand-made SVG, no library.

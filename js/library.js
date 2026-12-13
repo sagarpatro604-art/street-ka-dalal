@@ -41,7 +41,7 @@ export async function libraryHome(h) {
     <label class="lib-search">${h.ic('search', 16)}<input type="search" data-input="libQ" value="${esc(st.q)}" placeholder="Search the library" aria-label="Search the library"></label>
   </div>
   <div id="libList">${listHTML(h, c)}</div>
-  <p class="rs-disc">Everything here is for learning. It is not investment advice and not a recommendation to buy or sell any security. Street ka Dalal is not a SEBI-registered adviser.</p>`;
+  <p class="rs-disc">Everything here is for learning. It is not investment advice and not a recommendation to buy or sell any security. Aastra is not a SEBI-registered adviser.</p>`;
 }
 
 export function libSetTab(v) { st.tab = v; }

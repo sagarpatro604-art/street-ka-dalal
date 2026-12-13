@@ -1,4 +1,4 @@
-// Scanner workspace for Street ka Dalal (sandbox, 2026-11-21). Helpers for the one screen behind four doors (the screen
+// Scanner workspace for Aastra (sandbox, 2026-11-21). Helpers for the one screen behind four doors (the screen
 // itself is js/terminal.js):
 //   - our own stock chart: candles, 10 / 20 / 50 / 200-day averages, the stage strip, volume coloured by what it says,
 //     highest-volume and results markers, the resistance level; daily / weekly / monthly; small charts for grid view
