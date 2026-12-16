@@ -14,6 +14,9 @@ body.lx-open { overflow: hidden; }
 .lx-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 20px 26px; }
 .lx-brand { display: flex; align-items: center; gap: 10px; color: #fff; }
 .lx-brand .logo { width: 34px; height: 34px; }
+/* animated AASTRA FinAi logo (black video, screen blend = no box on the dark hero) */
+.lx-brand-vid { display: block; height: 46px; width: auto; aspect-ratio: 840 / 150; mix-blend-mode: screen; background: #000; }
+@media (max-width: 700px) { .lx-brand-vid { height: 30px; } }
 .lx-brand span { font: italic 400 24px/1 var(--serif); letter-spacing: .2px; color: #fff; }
 .lx-brand span em { color: #18d68a; }
 .lx-pill { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; background: rgba(255,255,255,.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 6px 8px; }
@@ -44,10 +47,7 @@ body.lx-open { overflow: hidden; }
 .lx-hero.lx-active .lx-hint { opacity: 0; }
 
 /* ---- cards ---- */
-/* animated AASTRA FinAi logo band (black video, screen blend = no box on the dark page) */
-.lx-logo { max-width: 1180px; margin: 48px auto 0; padding: 0 24px; }
-.lx-logo video { display: block; width: 100%; height: auto; mix-blend-mode: screen; background: #000; }
-.lx-cards { max-width: 1180px; margin: 40px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.lx-cards { max-width: 1180px; margin: 64px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .lx-card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #0f1613; border: 1px solid #1e2a24; border-radius: 20px; padding: 22px; color: #e8f2ec; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .15s, box-shadow .15s, border-color .15s, opacity .8s; }
 .lx-card:hover { transform: translateY(-5px); border-color: #18d68a; box-shadow: 0 22px 50px rgba(0,0,0,.5); }
 .lx-card.green { background: #0e3b2e; border-color: #18543f; }
@@ -131,8 +131,6 @@ body.lx-open { overflow: hidden; }
 .lx-cols div { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .lx .lx-cols a, .lx .lx-cols button { color: #9fb2a8; font-size: 14px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
 .lx .lx-cols a:hover, .lx .lx-cols button:hover { color: #18d68a; }
-.lx-bow { max-width: 1180px; margin: 44px auto 22px; user-select: none; pointer-events: none; }
-.lx-bow img { display: block; width: 100%; height: auto; }
 .lx-disc { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; gap: 24px; padding: 18px 0 26px; border-top: 1px solid #15201b; color: #5f7268; font-size: 11.5px; line-height: 1.6; }
 .lx-disc span:last-child { text-align: right; max-width: 720px; }
 

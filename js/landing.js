@@ -71,7 +71,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-layer lx-lit" id="lxLit"></div>
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
-      <a class="lx-brand" href="#/" data-go="top">${logo}<span>AASTRA FinAi</span></a>
+      <a class="lx-brand" href="#/" data-go="top" aria-label="AASTRA FinAi home"><video class="lx-brand-vid" id="lxLogoVid" src="icons/aastra-logo-nav.mp4" poster="icons/aastra-logo-nav-start.webp" muted playsinline preload="auto" width="840" height="150" aria-hidden="true"></video></a>
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       ${launch}
     </nav>
@@ -84,10 +84,6 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div class="lx-rating"><span class="lx-dot"></span>Free for our 500+ member community</div>
     </div>
     <div class="lx-hint">move your cursor across the chart</div>
-  </section>
-
-  <section class="lx-logo" id="lxLogo" aria-label="AASTRA FinAi">
-    <video id="lxLogoVid" src="icons/aastra-logo-anim.mp4" poster="icons/aastra-logo-start.webp" muted playsinline preload="auto" width="1920" height="480" aria-hidden="true"></video>
   </section>
 
   <section class="lx-cards" id="lxTerminal">${CARDS.map(card).join('')}</section>
@@ -132,8 +128,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div><h4>Terminal</h4>${CARDS.slice(0, 6).filter((c) => c[0] !== 'sectors').map(([r, t]) => `<button type="button" data-act="${member ? 'enterTerminal' : 'signIn'}" data-v="${r}">${t}</button>`).join('')}</div>
       <div><h4>Community</h4><a href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp community</a><a href="session">Sunday sessions</a><a href="${LINKS.tg}" target="_blank" rel="noopener">Telegram group</a><a href="quiz">Investor persona test</a></div>
     </div></div>
-    <!-- Bhuvan 2026-12-16 picked this: the archer logo (9-Dec v6) as an outline AASTRA with the neon arrow and chart line -->
-    <div class="lx-bow"><img src="icons/aastra-footer-mark.webp" alt="AASTRA" loading="lazy" width="1760" height="421"></div>
+    <!-- Sagar 16-Dec-2026: footer archer wordmark removed -->
     <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA FinAi by K. Sagar Patro and Bhuvan Pasari.</span></div>
   </footer>
 </div>`;
@@ -206,17 +201,11 @@ export async function wireLanding() {
   };
   raf = requestAnimationFrame(step);
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root, threshold: 0.12 }) : null;
-  // Sagar 16-Dec-2026: the animated AASTRA FinAi logo (archer draws, releases, FinAi rises) plays once when it comes into view
+  // Sagar 16-Dec-2026: the animated AASTRA FinAi logo (archer draws, releases, FinAi rises) is the top-left brand; plays once on arrival
   const lv = document.getElementById('lxLogoVid');
   if (lv) {
-    if (reduce) { lv.removeAttribute('src'); lv.poster = 'icons/aastra-logo-end.webp'; }
-    else {
-      const go = () => { const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-end.webp'; }); };
-      if ('IntersectionObserver' in window) {
-        const lo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { go(); lo.disconnect(); } }), { root, threshold: 0.6 });
-        lo.observe(lv);
-      } else go();
-    }
+    if (reduce) { lv.removeAttribute('src'); lv.poster = 'icons/aastra-logo-nav-end.webp'; }
+    else setTimeout(() => { const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-nav-end.webp'; }); }, 400);
   }
   root.querySelectorAll('.lx-card, .lx-founder, .lx-moto, .lx-v, .lx-comm, .lx-faq, .lx-thanks').forEach((el) => { el.classList.add('lx-rv'); if (io) io.observe(el); else el.classList.add('in'); });
 }
