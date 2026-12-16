@@ -24,14 +24,14 @@ const FOUNDERS = [
 ];
 // [route, title, one line, icon name, green?]
 const CARDS = [
-  ['', 'Stock watch', 'Your lists on one screen with our own chart and results markers.', 'watch'],
-  ['screeners', 'Screeners', '27 end-of-day scans on every NSE stock, with a grid of charts.', 'screen', 1],
-  ['sectors', 'Groups and rotation', 'Sectors, industries and themes with trend labels and the RRG.', 'sector'],
-  ['resplus', 'Results Plus', 'What the price did after results: gaps, sectors, profit pool, guidance.', 'file'],
-  ['premarket', 'Pre-market', 'GIFT Nifty, global cues, flows and the night\'s filings before 9:15.', 'sun'],
-  ['funds', 'Mutual funds', 'Where funds are buying and selling, stock by stock and sector by sector.', 'funds'],
-  ['discover', 'Discover', 'Big investors, market valuation, what management said. Premium.', 'compass'],
-  ['portfolio', 'Portfolio X-ray', 'Paste your holdings: sectors, overlap and risks, in your browser only.', 'brief'],
+  ['', 'Stock watch', 'Your lists on one screen with our own chart and results markers.', 'lu_watch'],
+  ['screeners', 'Screeners', '27 end-of-day scans on every NSE stock, with a grid of charts.', 'lu_screen', 1],
+  ['sectors', 'Groups and rotation', 'Sectors, industries and themes with trend labels and the RRG.', 'lu_sector'],
+  ['resplus', 'Results Plus', 'What the price did after results: gaps, sectors, profit pool, guidance.', 'lu_results'],
+  ['premarket', 'Pre-market', 'GIFT Nifty, global cues, flows and the night\'s filings before 9:15.', 'lu_premarket'],
+  ['funds', 'Mutual funds', 'Where funds are buying and selling, stock by stock and sector by sector.', 'lu_funds'],
+  ['discover', 'Discover', 'Big investors, market valuation, what management said. Premium.', 'lu_discover'],
+  ['portfolio', 'Portfolio X-ray', 'Paste your holdings: sectors, overlap and risks, in your browser only.', 'lu_xray'],
 ];
 const VALUES = [
   ['Facts, not tips', 'Every number comes from NSE filings, NSE prices and public data. No buy or sell calls, no targets.', 'file'],
