@@ -71,7 +71,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-layer lx-lit" id="lxLit"></div>
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
-      <a class="lx-brand" href="#/" data-go="top" aria-label="AASTRA FinAi home"><video class="lx-brand-vid" id="lxLogoVid" src="icons/aastra-logo-nav.mp4" poster="icons/aastra-logo-nav-start.webp" muted playsinline preload="auto" width="840" height="150" aria-hidden="true"></video></a>
+      <a class="lx-brand" href="#/" data-go="top" aria-label="AASTRA FinAi home"><video class="lx-brand-vid" id="lxLogoVid" src="icons/aastra-logo-nav.mp4?v=2" poster="icons/aastra-logo-nav-start.webp" muted autoplay playsinline preload="auto" width="840" height="150" aria-hidden="true"></video></a>
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       ${launch}
     </nav>
@@ -172,6 +172,13 @@ export async function wireLanding() {
       root.scrollTo({ top: t ? t.offsetTop - 20 : 0, behavior: 'smooth' });
     });
   });
+  // Sagar 16-Dec-2026: the animated AASTRA FinAi logo (archer draws, releases, FinAi rises) is the top-left brand. It plays
+  // at once, so FinAi rises (about 0.43 s in) together with the "Read the market like an institution" headline.
+  const lv = document.getElementById('lxLogoVid');
+  if (lv) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { lv.removeAttribute('autoplay'); lv.pause(); lv.removeAttribute('src'); lv.load(); lv.poster = 'icons/aastra-logo-nav-end.webp'; }
+    else { lv.currentTime = 0; const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-nav-end.webp'; }); }
+  }
   const pills = [...root.querySelectorAll('.lx-pill a')];
   root.addEventListener('scroll', () => {
     const yy = root.scrollTop + 120; let cur = 'top';
@@ -201,12 +208,6 @@ export async function wireLanding() {
   };
   raf = requestAnimationFrame(step);
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root, threshold: 0.12 }) : null;
-  // Sagar 16-Dec-2026: the animated AASTRA FinAi logo (archer draws, releases, FinAi rises) is the top-left brand; plays once on arrival
-  const lv = document.getElementById('lxLogoVid');
-  if (lv) {
-    if (reduce) { lv.removeAttribute('src'); lv.poster = 'icons/aastra-logo-nav-end.webp'; }
-    else setTimeout(() => { const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-nav-end.webp'; }); }, 400);
-  }
   root.querySelectorAll('.lx-card, .lx-founder, .lx-moto, .lx-v, .lx-comm, .lx-faq, .lx-thanks').forEach((el) => { el.classList.add('lx-rv'); if (io) io.observe(el); else el.classList.add('in'); });
 }
 export const closeLanding = () => document.body.classList.remove('lx-open');
