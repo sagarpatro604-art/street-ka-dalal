@@ -1784,17 +1784,43 @@ function shell() {
 const navMini = () => { try { return localStorage.getItem('skd.navmini') !== '0'; } catch { return true; } };
 const entered = (set) => { try { if (set) sessionStorage.setItem('skd.entered', '1'); return sessionStorage.getItem('skd.entered') === '1'; } catch { return true; } };
 let renderSeq = 0;
+// Sagar 16-Dec-2026: a refresh showed the terminal bar with "Loading…" while Google sign-in was being checked.
+// Now the landing shows at once (as member or visitor, guessed from this browser's last visit) and is kept, not redrawn, when the check agrees.
+const wasMember = (set) => { try { if (set !== undefined) localStorage.setItem('skd.member', set ? '1' : '0'); return localStorage.getItem('skd.member') === '1'; } catch { return false; } };
+function earlyLanding(view) {
+  const member = wasMember();
+  view.innerHTML = member ? LP.landingHtml({ member: true, logo: LOGO, ic, google: GOOGLE }) : viewSignIn();
+  view.dataset.route = '';
+  view.dataset.early = member ? 'member' : 'guest';
+  document.title = `${SITE.name}: free stock market research for Indian investors`;
+  LP.wireLanding();
+}
 async function render() {
   const view = $('#view');
   shell();
   mountDalal({ md, esc });
+  if (!A.state.ready) {
+    const r0 = route();
+    if (r0 === 'about' || (r0 === '' && !entered())) { earlyLanding(view); return; }
+    LP.closeLanding();
+    view.innerHTML = '<div class="loading">Loading…</div>'; return;
+  }
+  wasMember(!!A.state.user);
+  const early = view.dataset.early;
+  delete view.dataset.early;
+  if (early === 'guest' && !A.state.user) { view.dataset.route = ''; return; }
+  if (early === 'member' && A.state.user) {
+    const r1 = route();
+    if (r1 === '' && !entered()) { view.dataset.early = 'member'; location.replace('#/about'); return; }
+    if (r1 === 'about') { view.dataset.route = 'about'; document.querySelectorAll('#topnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === 'about')); document.title = `About us · ${SITE.name}`; return; }
+  }
   LP.closeLanding();
-  if (!A.state.ready) { view.innerHTML = '<div class="loading">Loading…</div>'; return; }
   if (!A.state.user) { view.innerHTML = viewSignIn(); document.title = `${SITE.name}: free stock market research for Indian investors`; LP.wireLanding(); return; }
   const r = route();
   // every new visit opens on the landing page first (Sagar 2026-11-21); 'Open the terminal' or any deep link lets the member in
   if (r !== '' && r !== 'about') entered(true);
   else if (r === '' && !entered()) { location.replace('#/about'); return; }
+  if (r !== 'about') paintBrand(true);
   const top = r.split('/')[0];
   document.querySelectorAll('#topnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === navOf(r)));
   T.setHelpers(termHelp());
@@ -1830,6 +1856,22 @@ function paintThemeBtn() {
   const light = CH.isLight();
   b.innerHTML = ic(light ? 'moon' : 'sun', 18);
   b.title = light ? 'Dark look' : 'Light look';
+  paintBrand();
+}
+// Sagar 16-Dec-2026: the terminal top bar carries the AASTRA FinAi logo alone (it holds the whole name), dark or light version;
+// it plays its 2 s animation once, the first time the terminal shows in a visit, then stays on the last frame
+let brandPlayed = false;
+function paintBrand(play = false) {
+  const v = $('#brandVid'); if (!v) return;
+  const light = CH.isLight();
+  const b = light ? 'icons/aastra-logo-nav-light' : 'icons/aastra-logo-nav';
+  const still = () => { v.removeAttribute('src'); v.load(); v.poster = `${b}-end.webp`; };
+  if (!play) { still(); return; }
+  if (brandPlayed) return;
+  brandPlayed = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  v.poster = `${b}-start.webp`; v.src = `${b}.mp4?v=${light ? 3 : 2}`;
+  v.play().catch(still);
 }
 paintThemeBtn();
 const ACTS = {

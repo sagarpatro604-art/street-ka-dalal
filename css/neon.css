@@ -55,6 +55,10 @@ header.top { background: var(--bg) !important; border-bottom: 1px solid var(--li
 .wordmark, .k-brand { font: var(--fw-bold) var(--fs-xl)/1 var(--sans) !important; }
 .wordmark em, .k-brand em { color: var(--accent); }
 .top .brand .logo { border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
+/* Sagar 16-Dec-2026: the AASTRA FinAi logo alone in the top bar (dark logo on black paper with screen, light logo on white paper with multiply, so the paper disappears into the bar) */
+.top .brand-vid { display: block; height: 38px; width: auto; aspect-ratio: 840 / 150; mix-blend-mode: screen; background: #000; }
+html[data-theme="light"] .top .brand-vid { mix-blend-mode: multiply; background: #fff; }
+@media (max-width: 700px) { .top .brand-vid { height: 28px; } }
 
 /* the side menu becomes a thin icon rail (lime square on the page you are on); hover opens it with names */
 @media (min-width: 901px) {
