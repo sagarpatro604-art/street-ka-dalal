@@ -128,8 +128,8 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div><h4>Terminal</h4>${CARDS.slice(0, 6).filter((c) => c[0] !== 'sectors').map(([r, t]) => `<button type="button" data-act="${member ? 'enterTerminal' : 'signIn'}" data-v="${r}">${t}</button>`).join('')}</div>
       <div><h4>Community</h4><a href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp community</a><a href="session">Sunday sessions</a><a href="${LINKS.tg}" target="_blank" rel="noopener">Telegram group</a><a href="quiz">Investor persona test</a></div>
     </div></div>
-    <!-- Bhuvan 2026-12-16: our own line drawing of an Indian dhanush, white at 20%, transparent, across the frame -->
-    <div class="lx-bow"><img src="icons/aastra-bow.svg" alt="" aria-hidden="true" loading="lazy" width="528" height="324"></div>
+    <!-- Bhuvan 2026-12-16 picked this: the archer logo (9-Dec v6) as an outline AASTRA with the neon arrow and chart line -->
+    <div class="lx-bow"><img src="icons/aastra-footer-mark.webp" alt="AASTRA" loading="lazy" width="1760" height="421"></div>
     <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA Fin AI by K. Sagar Patro and Bhuvan Pasari.</span></div>
   </footer>
 </div>`;
