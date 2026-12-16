@@ -82,112 +82,47 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     curtain(e.clientX || innerWidth / 2, el.matches(FULL), () => { letThrough.add(el); el.click(); });
   }, true);
 
-  // (8) INTRO SOUND (Sagar 16-Dec-2026: 'use netflix like sound'). Our own cinematic sound, made in the browser (no file), never Netflix's
-  // 'ta-dum' (a registered sound mark): a swell rising into the streaks with a soft whoomp at the burst and a shimmer over them, then at the
-  // arrow's release a bow twang, a swoosh as it flies up and one deep boom with a long tail. Full intro only, started by the visitor's own click.
+  // (8) INTRO SOUND (Sagar 16-Dec-2026: 'use netflix like sound', then 'bekar sounds change': the sounds made in code were replaced by real
+  // recordings, all CC0 from Freesound, sources in the sandbox sound/SOURCES.md). Never Netflix's 'ta-dum' (a registered sound mark).
+  // sounds/intro-swell.mp3: a reverse riser and reverse bass that peak on the beam's burst (0.75 s). sounds/intro-release.mp3: a longbow
+  // release, an arrow whoosh and a soft deep cinematic impact, started when the logo clip reaches the arrow's release. Full intro only,
+  // after the visitor's own click. The two small files are fetched once the page is idle, decoded on the first click.
+  const SFX = { swell: 'sounds/intro-swell.mp3?v=1', hit: 'sounds/intro-release.mp3?v=1' };
+  const sfxBytes = {};
+  const sfxBuf = {};
   let actx = null;
-  let abus = null;
+  setTimeout(() => {
+    for (const k in SFX) fetch(SFX[k]).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) sfxBytes[k] = b; }).catch(() => {});
+  }, 1500);
   function audio() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       if (!actx) actx = new AC();
       if (actx.state === 'suspended') actx.resume();
-      if (!abus) abus = sfxBus(actx);
       return actx;
     } catch (e) { return null; }
   }
-  function sfxBus(ac) {
-    const comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4;
-    const master = ac.createGain();
-    master.gain.value = 0.55;
-    comp.connect(master); master.connect(ac.destination);
-    const len = Math.round(ac.sampleRate * 2.2); // a made-up room for the tail
-    const ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
-    const verb = ac.createConvolver();
-    verb.buffer = ir;
-    const wet = ac.createGain();
-    wet.gain.value = 0.35;
-    verb.connect(wet); wet.connect(comp);
-    return { dry: comp, verb };
+  function decode(ac, k) {
+    if (sfxBuf[k]) return Promise.resolve(sfxBuf[k]);
+    const bytes = sfxBytes[k] ? Promise.resolve(sfxBytes[k]) : fetch(SFX[k]).then((r) => r.arrayBuffer());
+    return bytes.then((b) => ac.decodeAudioData(b.slice(0))).then((buf) => (sfxBuf[k] = buf));
   }
-  function noise(ac, sec) {
-    const b = ac.createBuffer(1, Math.round(ac.sampleRate * sec), ac.sampleRate);
-    const d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const s = ac.createBufferSource();
-    s.buffer = b;
-    return s;
-  }
-  const env = (g, t, peak, attack, release) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + release); };
-  function sfxSwell(ac, bus, t, dur) {
-    const n = noise(ac, dur + 0.6); // air rising into the burst
-    const bp = ac.createBiquadFilter();
-    bp.type = 'bandpass'; bp.Q.value = 0.9;
-    bp.frequency.setValueAtTime(180, t); bp.frequency.exponentialRampToValueAtTime(2400, t + dur);
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.5); // grows steadily, heard from the start
-    n.connect(bp).connect(g); g.connect(bus.dry); g.connect(bus.verb);
-    n.start(t); n.stop(t + dur + 0.6);
-    const o = ac.createOscillator(); // soft whoomp as the beam bursts
-    o.type = 'sine';
-    o.frequency.setValueAtTime(90, t + dur); o.frequency.exponentialRampToValueAtTime(38, t + dur + 0.5);
-    const og = ac.createGain();
-    env(og, t + dur - 0.01, 0.6, 0.03, 0.65);
-    o.connect(og); og.connect(bus.dry);
-    o.start(t + dur - 0.02); o.stop(t + dur + 0.75);
-    const s = noise(ac, 0.9); // shimmer over the streaks
-    const hp = ac.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 5000;
-    const sg = ac.createGain();
-    env(sg, t + dur, 0.07, 0.08, 0.7);
-    s.connect(hp).connect(sg); sg.connect(bus.dry); sg.connect(bus.verb);
-    s.start(t + dur); s.stop(t + dur + 0.9);
-  }
-  function sfxHit(ac, bus, t) {
-    const tw = ac.createOscillator(); // the bow string
-    tw.type = 'sawtooth';
-    tw.frequency.setValueAtTime(196, t); tw.frequency.exponentialRampToValueAtTime(180, t + 0.25);
-    const lp = ac.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.25);
-    const tg = ac.createGain();
-    env(tg, t, 0.18, 0.005, 0.3);
-    tw.connect(lp).connect(tg); tg.connect(bus.dry);
-    tw.start(t); tw.stop(t + 0.34);
-    const w = noise(ac, 0.7); // the arrow's swoosh as it flies up (Sagar 16-Dec: 'swoosh while arrow release'): air rising in pitch
-    const wb = ac.createBiquadFilter();
-    wb.type = 'bandpass'; wb.Q.value = 1.6;
-    wb.frequency.setValueAtTime(500, t); wb.frequency.exponentialRampToValueAtTime(5200, t + 0.5);
-    const wg = ac.createGain();
-    wg.gain.setValueAtTime(0.0001, t); wg.gain.exponentialRampToValueAtTime(0.9, t + 0.07); wg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-    w.connect(wb).connect(wg); wg.connect(bus.dry); wg.connect(bus.verb);
-    w.start(t); w.stop(t + 0.7);
-    const b = t + 0.06; // the deep boom, a breath after the string
-    [[55, 0.75], [110, 0.28], [165, 0.08]].forEach(([f, a]) => {
-      const o = ac.createOscillator();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(f * 1.25, b); o.frequency.exponentialRampToValueAtTime(f, b + 0.12);
+  function playSfx(ac, k, at = 0) {
+    decode(ac, k).then((buf) => {
+      const src = ac.createBufferSource();
+      src.buffer = buf;
       const g = ac.createGain();
-      env(g, b, a, 0.015, 1.8);
-      o.connect(g); g.connect(bus.dry); g.connect(bus.verb);
-      o.start(b); o.stop(b + 1.9);
-    });
-    const n = noise(ac, 0.5); // a little air on the hit
-    const nl = ac.createBiquadFilter();
-    nl.type = 'lowpass'; nl.frequency.value = 1200;
-    const ng = ac.createGain();
-    env(ng, b, 0.25, 0.01, 0.35);
-    n.connect(nl).connect(ng); ng.connect(bus.dry); ng.connect(bus.verb);
-    n.start(b); n.stop(b + 0.5);
+      g.gain.value = 0.9;
+      src.connect(g).connect(ac.destination);
+      src.start(Math.max(at, ac.currentTime));
+    }).catch(() => {});
   }
 
   function curtain(x0, full, go) {
     covering = true;
     const ac = full ? audio() : null;
-    if (ac) sfxSwell(ac, abus, ac.currentTime + 0.02, 0.75); // the beam's burst is at 0.75 s
+    if (ac) { playSfx(ac, 'swell'); decode(ac, 'hit').catch(() => {}); } // the swell peaks on the beam's burst (0.75 s); the release sound is made ready
     let hitDone = false;
     // the dark look's colours, always on black like the reference
     const pal = ['#D7F23A', '#9BE15D', '#F2F2EE', '#FF6B57', '#D7F23A', '#9BE15D'];
@@ -259,7 +194,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
         const fade = E(seg(t, T.one, T.one + 600)); // the last beam thins out as the logo comes in
         beam(cx, 40 * (1 - fade), 1, 1 - fade, pal[0]);
       }
-      if (ac && vid && !hitDone && vid.currentTime >= 0.37) { hitDone = true; sfxHit(ac, abus, ac.currentTime); } // the arrow leaves the bow at 0.38 s of the logo clip
+      if (ac && vid && !hitDone && vid.currentTime >= 0.37) { hitDone = true; playSfx(ac, 'hit'); } // the arrow leaves the bow at 0.38 s of the logo clip
       if (t >= T.end && !lifting) { lifting = true; waitReady(); }
       requestAnimationFrame(draw);
     };
@@ -269,6 +204,9 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     });
     let tGo = 0;
     if (vid) setTimeout(() => { if (stop) return; vid.animate([{ opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.06)' }, { opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }], { duration: 500, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' }); vid.play().catch(() => {}); }, T.logo);
+    // the release sound is booked on the audio clock the moment the logo clip starts, so a busy page (the terminal loading behind) cannot
+    // make it late; the frame check in draw() stays as a fallback
+    if (ac && vid) vid.addEventListener('playing', () => { if (hitDone) return; hitDone = true; playSfx(ac, 'hit', ac.currentTime + Math.max(0, 0.37 - vid.currentTime)); }, { once: true });
     requestAnimationFrame(draw);
     const safety = setTimeout(() => { if (!went) { went = true; go(); } done(); }, full ? 9000 : 4000); // never leaves the visitor stuck
     function waitReady() {
