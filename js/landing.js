@@ -38,6 +38,23 @@ const VALUES = [
   ['Plain words', 'Built so a first-time investor can read it and a full-time trader can use it.', 'pen'],
   ['Checked before shown', 'Numbers are checked against NSE\'s own records; when something cannot be checked, the page says so.', 'search'],
 ];
+// Bhuvan 2026-12-16: FAQ in the Reco Wealth layout, simple and elegant, nothing that could give a wrong impression;
+// "Is it free" said diplomatically (start free, Premium for going deeper). First two open.
+const FAQ = [
+  ['What is AASTRA Fin AI?', 'A research terminal for Indian investors. Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy, all in one place and explained in plain words.'],
+  ['Is it free to use?', 'You can start for free. Sign in with your Google account and the core of the terminal opens up for you: stock watch, screeners, results, sector rotation, mutual fund flows and pre-market. For those who want to go deeper, a few advanced research tools are available with Premium.'],
+  ['Where does the data come from?', 'From NSE filings, NSE prices and other public sources. Prices are end of day, and every page shows the date its numbers are from.'],
+  ['What can I ask AASTRA, the AI buddy?', 'Ask about a stock, a sector, a result or a market term. It answers in plain words using the same data you see on the terminal.'],
+  ['Is my portfolio safe in Portfolio X-ray?', 'Yes. The holdings you paste are read inside your own browser and are not sent to us or stored anywhere.'],
+  ['How do I join the community?', 'Join our WhatsApp community for the morning note and market stories, and come to our free Sunday sessions on Google Meet.'],
+  ['Who do I contact for help?', 'Write to us at founders@aastrafinai.com and one of us will get back to you.'],
+];
+const MAIL = 'founders@aastrafinai.com';
+const SOC = {
+  wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2Z"/>',
+  tg: '<path d="m21 4-18 7 6 2 2 6 3-4 5 4Z"/><path d="m9 13 8-6"/>',
+};
+const soc = (k, href, label) => `<a class="lx-soc" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SOC[k]}</svg></a>`;
 
 export function landingHtml({ member = false, inApp = false, error = '', logo = '', ic = () => '', google = '' } = {}) {
   const launch = member
@@ -55,7 +72,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
       <a class="lx-brand" href="#/" data-go="top">${logo}<span>AASTRA Fin AI</span></a>
-      <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a></div>
+      <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       ${launch}
     </nav>
     <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an institution.</span></h1></div>
@@ -98,9 +115,23 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <a href="quiz"><b>Investor persona test</b><span>What kind of investor are you? About three minutes.</span></a>
     </div></section>
 
+  <section class="lx-faq" id="lxFaq"><div class="lx-faq-l"><div class="lx-eyebrow">FAQ</div><h2>Questions?<br>We have answers.</h2>
+    <p>Can't find yours? Write to <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+    <div class="lx-faq-r">${FAQ.map(([q, a], i) => `<details class="lx-q"${i < 2 ? ' open' : ''}><summary>${esc(q)}<span class="lx-pm" aria-hidden="true"></span></summary><p>${esc(a)}</p></details>`).join('')}</div></section>
+
   <section class="lx-thanks"><div class="lx-tin"><h2>Thank you for learning with us</h2><p>Here is to sharper decisions and calmer conviction. Let us read the market together.</p>
     ${member ? '<button class="lx-cta lg" data-act="enterTerminal" type="button">Launch terminal</button>' : `<button class="lx-cta lx-google lg" data-act="signIn" type="button">${google}<span>Continue with Google</span></button>`}</div></section>
-  <div class="lx-disc">For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA Fin AI by K. Sagar Patro and Bhuvan Pasari.</div>
+  <footer class="lx-foot"><div class="lx-fin">
+    <div class="lx-fl"><h4>Email</h4><p><a href="mailto:${MAIL}">${MAIL}</a></p>
+      <div class="lx-socs">${soc('wa', LINKS.wa, 'WhatsApp community')}${soc('tg', LINKS.tg, 'Telegram group')}</div></div>
+    <div class="lx-cols">
+      <div><h4>Terminal</h4>${CARDS.slice(0, 6).filter((c) => c[0] !== 'sectors').map(([r, t]) => `<button type="button" data-act="${member ? 'enterTerminal' : 'signIn'}" data-v="${r}">${t}</button>`).join('')}</div>
+      <div><h4>Community</h4><a href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp community</a><a href="session">Sunday sessions</a><a href="${LINKS.tg}" target="_blank" rel="noopener">Telegram group</a><a href="quiz">Investor persona test</a></div>
+    </div></div>
+    <!-- Bhuvan 2026-12-16: our own line drawing of an Indian dhanush, white at 20%, transparent, across the frame -->
+    <div class="lx-bow"><img src="icons/aastra-bow.svg" alt="" aria-hidden="true" loading="lazy" width="528" height="324"></div>
+    <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA Fin AI by K. Sagar Patro and Bhuvan Pasari.</span></div>
+  </footer>
 </div>`;
 }
 
@@ -145,7 +176,7 @@ export async function wireLanding() {
   const pills = [...root.querySelectorAll('.lx-pill a')];
   root.addEventListener('scroll', () => {
     const yy = root.scrollTop + 120; let cur = 'top';
-    for (const id of ['lxTerminal', 'lxFounders', 'lxMission', 'lxCommunity']) { const el = document.getElementById(id); if (el && el.offsetTop <= yy) cur = id; }
+    for (const id of ['lxTerminal', 'lxFounders', 'lxMission', 'lxCommunity', 'lxFaq']) { const el = document.getElementById(id); if (el && el.offsetTop <= yy) cur = id; }
     pills.forEach((p) => p.classList.toggle('on', p.dataset.go === cur));
   }, { passive: true });
   let pts = [];
@@ -171,6 +202,6 @@ export async function wireLanding() {
   };
   raf = requestAnimationFrame(step);
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root, threshold: 0.12 }) : null;
-  root.querySelectorAll('.lx-card, .lx-founder, .lx-moto, .lx-v, .lx-comm, .lx-thanks').forEach((el) => { el.classList.add('lx-rv'); if (io) io.observe(el); else el.classList.add('in'); });
+  root.querySelectorAll('.lx-card, .lx-founder, .lx-moto, .lx-v, .lx-comm, .lx-faq, .lx-thanks').forEach((el) => { el.classList.add('lx-rv'); if (io) io.observe(el); else el.classList.add('in'); });
 }
 export const closeLanding = () => document.body.classList.remove('lx-open');

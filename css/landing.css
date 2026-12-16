@@ -98,7 +98,40 @@ body.lx-open { overflow: hidden; }
 .lx-tin { max-width: 640px; margin: 0 auto; text-align: center; color: #eafff0; }
 .lx-thanks h2 { font-size: 34px; font-weight: 800; margin: 0 0 12px; font-family: var(--sans); color: #eafff0; }
 .lx-thanks p { color: #bfe0c8; font-size: 15.5px; line-height: 1.7; margin: 0 0 26px; }
-.lx-disc { text-align: center; color: #5f7268; font-size: 11.5px; padding: 22px; background: #080d0b; line-height: 1.6; }
+/* ---- FAQ (Bhuvan 2026-12-16) ---- */
+.lx-faq { max-width: 1180px; margin: 100px auto 0; padding: 0 24px; display: grid; grid-template-columns: 1fr 1.5fr; gap: 48px; align-items: start; }
+.lx-faq-l h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.15; font-weight: 800; color: #f2f8f4; margin: 0 0 16px; letter-spacing: -.5px; font-family: var(--sans); }
+.lx-faq-l p { color: #9fb2a8; font-size: 14.5px; margin: 0; }
+.lx .lx-faq-l a, .lx .lx-fl a { color: #18d68a; }   /* .lx prefix: neon.css sets .lx a { color: inherit } later */
+.lx-faq-r { display: flex; flex-direction: column; gap: 12px; }
+.lx-q { background: #0f1613; border: 1px solid #1e2a24; border-radius: 16px; padding: 0 22px; }
+.lx-q[open] { border-color: #2b4a3c; background: #101a16; }
+.lx-q summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; color: #f0f6f2; font-weight: 700; font-size: 15.5px; }
+.lx-q summary::-webkit-details-marker { display: none; }
+.lx-q summary:focus-visible { outline: 2px solid #18d68a; outline-offset: 4px; border-radius: 6px; }
+.lx-pm { flex: none; width: 14px; height: 14px; position: relative; }
+.lx-pm::before, .lx-pm::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: #18d68a; transition: transform .2s; }
+.lx-pm::after { transform: rotate(90deg); }
+.lx-q[open] .lx-pm::after { transform: none; }
+.lx-q p { margin: -6px 0 20px; color: #9fb2a8; font-size: 14.5px; line-height: 1.65; max-width: 62ch; }
+
+/* ---- footer: contact, links, the bow, disclaimer (Bhuvan 2026-12-16) ---- */
+.lx-foot { background: #050807; border-top: 1px solid #15201b; padding: 64px 24px 0; }
+.lx-fin { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
+.lx-foot h4 { margin: 0 0 10px; color: #f0f6f2; font-size: 15px; font-weight: 700; }
+.lx-fl p { margin: 0 0 18px; font-size: 14px; }
+.lx-socs { display: flex; gap: 10px; }
+.lx-soc { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #23312a; display: flex; align-items: center; justify-content: center; color: #cfe0d6; transition: border-color .15s, color .15s; }
+.lx .lx-fl .lx-soc { color: #cfe0d6; }
+.lx .lx-fl .lx-soc:hover { border-color: #18d68a; color: #18d68a; }
+.lx-cols { display: flex; gap: 72px; }
+.lx-cols div { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.lx .lx-cols a, .lx .lx-cols button { color: #9fb2a8; font-size: 14px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+.lx .lx-cols a:hover, .lx .lx-cols button:hover { color: #18d68a; }
+.lx-bow { max-width: 1180px; margin: 44px auto 22px; user-select: none; pointer-events: none; }
+.lx-bow img { display: block; width: 100%; height: auto; }
+.lx-disc { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; gap: 24px; padding: 18px 0 26px; border-top: 1px solid #15201b; color: #5f7268; font-size: 11.5px; line-height: 1.6; }
+.lx-disc span:last-child { text-align: right; max-width: 720px; }
 
 /* ---- motion ---- */
 @keyframes lxZoom { from { transform: scale(1.12); } to { transform: scale(1); } }
@@ -117,6 +150,7 @@ body.lx-open { overflow: hidden; }
   .lx-ftext { text-align: center; }
   .lx-tags, .lx-links { justify-content: center; }
   .lx-values { grid-template-columns: 1fr; }
+  .lx-faq { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 760px) {
   .lx-pill { display: none; }
@@ -124,6 +158,11 @@ body.lx-open { overflow: hidden; }
   .lx-br { left: 20px; right: 20px; bottom: 40px; max-width: none; }
   .lx-head { top: 20%; }
   .lx-cards, .lx-commgrid { grid-template-columns: 1fr; }
+  .lx-faq { margin-top: 70px; }
+  .lx-q { padding: 0 16px; }
+  .lx-cols { gap: 40px; }
+  .lx-disc { flex-direction: column; gap: 8px; }
+  .lx-disc span:last-child { text-align: left; }
 }
 
 /* readable text for search engines and no-script readers; the app replaces it on load (index.html #view) */
