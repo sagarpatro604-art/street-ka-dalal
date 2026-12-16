@@ -75,7 +75,8 @@ html[data-theme="light"] .top .brand-vid { mix-blend-mode: multiply; background:
   /* Sagar 16-Dec-2026 'lot of tabs are not visible': on a short screen the opened menu is taller than the window and the
      column squeezed the group headings to 1 px; nothing shrinks now, the menu scrolls instead, headings one step brighter */
   #topnav.topnav > * { flex-shrink: 0; }
-  body.nav-mini #topnav.topnav:hover .nv-g, body:not(.nav-mini) #topnav.topnav .nv-g { color: var(--muted); }
+  /* groww.css pins the headings to --faint with !important, so this needs !important too (Sagar 16-Dec: 'make headings brighter') */
+  body.nav-mini #topnav.topnav:hover .nv-g, body:not(.nav-mini) #topnav.topnav .nv-g { color: var(--ink-2) !important; font-weight: var(--fw-bold); }
 }
 
 /* numbers stand out: bold, tabular */
