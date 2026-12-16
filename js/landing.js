@@ -78,7 +78,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       <div class="lx-navr"><button class="lx-theme" data-act="theme" type="button" aria-label="Switch light or dark look" title="${light ? 'Dark look' : 'Light look'}">${ic(light ? 'moon' : 'sun', 18)}</button>${launch}</div>
     </nav>
-    <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an institution.</span></h1></div>
+    <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an Institution.</span></h1></div>
     <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
     <div class="lx-br">
       <p>Move your cursor across the chart: Nifty 50, day by day. Behind it, every scan, result and flow we track for you.</p>
@@ -106,7 +106,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
   </div>
 
   <section class="lx-moto" id="lxMission"><div class="lx-eyebrow center">Our mission</div>
-    <h2>"Read the market like an institution.<br>Decide like an owner."</h2>
+    <h2>"Read the market like an Institution.<br>Decide like an owner."</h2>
     <p>AASTRA FinAi puts the research a desk would use into the hands of every learning investor: free, in plain words, and with the source of every number on the page.</p></section>
   <section class="lx-values">${VALUES.map(([t, d, i]) => `<div class="lx-v"><span class="lx-ico">${ic(i, 22)}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</section>
 
