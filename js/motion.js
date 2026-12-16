@@ -99,8 +99,9 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     if (full) {
       vid = document.createElement('video');
       vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
-      vid.src = 'icons/aastra-logo-nav.mp4?v=2'; vid.poster = 'icons/aastra-logo-nav-start.webp';
-      vid.style.cssText = 'position:absolute;left:50%;top:50%;width:min(620px,80vw);height:auto;aspect-ratio:840/150;transform:translate(-50%,-50%);opacity:0;mix-blend-mode:screen;background:#000';
+      // intro copy of the logo (logo-intro/ in the sandbox): taller frame with room above, so the arrow flies well up (Sagar 16-Dec)
+      vid.src = 'icons/aastra-logo-intro.mp4?v=1'; vid.poster = 'icons/aastra-logo-intro-start.webp';
+      vid.style.cssText = 'position:absolute;left:50%;top:50%;width:min(620px,80vw);height:auto;aspect-ratio:840/600;transform:translate(-50%,-87.5%);transform-origin:50% 87.5%;opacity:0;mix-blend-mode:screen;background:#000';
       ov.append(vid);
     }
     document.body.append(ov);
@@ -160,7 +161,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
       went = true; tGo = performance.now(); go(); // the page changes behind the black
     });
     let tGo = 0;
-    if (vid) setTimeout(() => { if (stop) return; vid.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.06)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 500, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' }); vid.play().catch(() => {}); }, T.logo);
+    if (vid) setTimeout(() => { if (stop) return; vid.animate([{ opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.06)' }, { opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }], { duration: 500, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' }); vid.play().catch(() => {}); }, T.logo);
     requestAnimationFrame(draw);
     const safety = setTimeout(() => { if (!went) { went = true; go(); } done(); }, full ? 9000 : 4000); // never leaves the visitor stuck
     function waitReady() {
@@ -174,7 +175,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     function lift() {
       covering = false;
       if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
-      if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.12)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+      if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.12)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
       ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 420 : 220, delay: full ? 120 : 0, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
     }
     function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
