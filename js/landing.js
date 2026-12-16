@@ -41,10 +41,10 @@ const VALUES = [
 // Bhuvan 2026-12-16: FAQ in the Reco Wealth layout, simple and elegant, nothing that could give a wrong impression;
 // "Is it free" said diplomatically (start free, Premium for going deeper). First two open.
 const FAQ = [
-  ['What is AASTRA FinAi?', 'A research terminal for Indian investors. Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy, all in one place and explained in plain words.'],
+  ['What is AASTRA FinAi?', 'A research terminal for Indian investors. Screeners, results, sector rotation, mutual fund flows, pre-market and Street ka Dalal, your AI buddy, all in one place and explained in plain words.'],
   ['Is it free to use?', 'You can start for free. Sign in with your Google account and the core of the terminal opens up for you: stock watch, screeners, results, sector rotation, mutual fund flows and pre-market. For those who want to go deeper, a few advanced research tools are available with Premium.'],
   ['Where does the data come from?', 'From NSE filings, NSE prices and other public sources. Prices are end of day, and every page shows the date its numbers are from.'],
-  ['What can I ask AASTRA, the AI buddy?', 'Ask about a stock, a sector, a result or a market term. It answers in plain words using the same data you see on the terminal.'],
+  ['What can I ask Street ka Dalal, the AI buddy?', 'Ask about a stock, a sector, a result or a market term. It answers in plain words using the same data you see on the terminal.'],
   ['Is my portfolio safe in Portfolio X-ray?', 'Yes. The holdings you paste are read inside your own browser and are not sent to us or stored anywhere.'],
   ['How do I join the community?', 'Join our WhatsApp community for the morning note and market stories, and come to our free Sunday sessions on Google Meet.'],
   ['Who do I contact for help?', 'Write to us at founders@aastrafinai.com and one of us will get back to you.'],
@@ -79,14 +79,11 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div class="lx-navr"><button class="lx-theme" data-act="theme" type="button" aria-label="Switch light or dark look" title="${light ? 'Dark look' : 'Light look'}">${ic(light ? 'moon' : 'sun', 18)}</button>${launch}</div>
     </nav>
     <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an <em>Institution.</em></span></h1></div>
-    <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
+    <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and Street ka Dalal, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
     <div class="lx-br">
-      <p>Move your cursor across the chart: Nifty 50, day by day. Behind it, every scan, result and flow we track for you.</p>
       ${inApp && !member ? '<p class="lx-warn">Open this page in Chrome or Safari to sign in: Google does not allow it inside Instagram or Facebook. <button class="lx-copy" data-act="copyLink" type="button">Copy link</button></p>' : ''}
       ${main}${error ? `<p class="lx-err">${esc(error)}</p>` : ''}
-      <div class="lx-rating"><span class="lx-dot"></span>Free for our 500+ member community</div>
     </div>
-    <div class="lx-hint">move your cursor across the chart</div>
   </section>
 
   <section class="lx-cards" id="lxTerminal">${CARDS.map(card).join('')}</section>

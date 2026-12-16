@@ -1,4 +1,4 @@
-// "AASTRA", the floating AI buddy. Greets members with the community links, then answers questions
+// "Street ka Dalal", the floating AI buddy. Greets members with the community links, then answers questions
 // through the Cloudflare function (/api/dalal), which holds the Gemini key and the daily limit.
 import * as A from './auth.js';
 import { SOCIAL, DALAL_API } from './config.js';
@@ -20,7 +20,7 @@ const KEY = 'skd.dalal.chat';
 const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { return []; } };
 const save = (m) => { try { sessionStorage.setItem(KEY, JSON.stringify(m.slice(-30))); } catch {} };
 let msgs = [];
-// the stock open on the screen (Stock watch / stock page), so AASTRA knows what 'this stock' means
+// the stock open on the screen (Stock watch / stock page), so Street ka Dalal knows what 'this stock' means
 let CTX = null;
 export function setDalalContext(c) { CTX = c && c.sym ? { sym: String(c.sym).toUpperCase(), name: c.name || '' } : null; if (open) paint(false); }
 export function openDalal() { if (!$('#dalalPanel')) return; toggle(true); }
@@ -35,7 +35,7 @@ function greeting() {
     return `<a class="soc" href="${H.esc(url)}" target="_blank" rel="noopener" style="--c:${color}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">${path}</svg>${label}</a>`;
   }).join('');
   return `<div class="dmsg bot greet">${DALAL_FACE}<div class="bubble">
-    <p><b>Hi ${H.esc(firstName())}!</b> I am <b>AASTRA</b>, the AI market buddy of AASTRA FinAi.</p>
+    <p><b>Hi ${H.esc(firstName())}!</b> I am <b>Street ka Dalal</b>, the AI market buddy of AASTRA FinAi.</p>
     <p>Market, sectors, screeners, mutual-fund activity, company filings, ask anything. I answer from our site's data first, and check trusted news when needed.</p>
     <p class="join">Join our community:</p>
     <div class="socs">${links}</div>
@@ -54,7 +54,7 @@ function msgHTML(m) {
 function paint(scroll = true) {
   const box = $('#dalalMsgs');
   if (!box) return;
-  box.innerHTML = greeting() + msgs.map(msgHTML).join('') + (busy ? `<div class="dmsg bot">${DALAL_FACE}<div class="bubble typing"><i></i><i></i><i></i><span>AASTRA is thinking...</span></div></div>` : '');
+  box.innerHTML = greeting() + msgs.map(msgHTML).join('') + (busy ? `<div class="dmsg bot">${DALAL_FACE}<div class="bubble typing"><i></i><i></i><i></i><span>Street ka Dalal is thinking...</span></div></div>` : '');
   const l = $('#dalalLeft');
   if (l) l.textContent = left == null ? '' : `${left} question${left === 1 ? '' : 's'} left today`;
   if (scroll) box.scrollTop = box.scrollHeight;
@@ -97,14 +97,14 @@ async function ask(q) {
         left = d.left;
         A.logAsk({ q, a: d.answer, web: d.web, model: d.model }).catch(() => {});
       } else {
-        msgs.push({ role: 'bot', err: true, text: (d.message || 'AASTRA could not answer just now. Please try again.') + (A.isAdmin() && d.detail ? `
+        msgs.push({ role: 'bot', err: true, text: (d.message || 'Street ka Dalal could not answer just now. Please try again.') + (A.isAdmin() && d.detail ? `
 
 (admin only) ${d.detail}` : '') });
         if (d.left != null) left = d.left;
       }
     }
   } catch {
-    msgs.push({ role: 'bot', err: true, text: 'AASTRA is taking too long right now. Please try again in a minute.' });
+    msgs.push({ role: 'bot', err: true, text: 'Street ka Dalal is taking too long right now. Please try again in a minute.' });
   }
   busy = false;
   save(msgs);
@@ -128,11 +128,11 @@ export function mountDalal(helpers) {
   msgs = load();
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-    <button id="dalalBtn" class="dalal-peek" aria-label="Ask AASTRA, the AI buddy"><span class="peek-say">Have a question?<b>Ask AASTRA</b></span><img src="icons/dalal-peek.webp" alt="" width="265" height="720"></button>
-    <section id="dalalPanel" class="dalal-panel" hidden aria-label="AASTRA chat">
-      <header>${DALAL_FACE}<div><b>AASTRA</b><span>AI market buddy · AASTRA FinAi</span></div><button class="dclose" data-dalal-close aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+    <button id="dalalBtn" class="dalal-peek" aria-label="Ask Street ka Dalal, the AI buddy"><span class="peek-say">Have a question?<b>Ask Street ka Dalal</b></span><img src="icons/dalal-peek.webp" alt="" width="265" height="720"></button>
+    <section id="dalalPanel" class="dalal-panel" hidden aria-label="Street ka Dalal chat">
+      <header>${DALAL_FACE}<div><b>Street ka Dalal</b><span>AI market buddy · AASTRA FinAi</span></div><button class="dclose" data-dalal-close aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
       <div id="dalalMsgs" class="dmsgs" aria-live="polite"></div>
-      <form id="dalalForm" class="dform"><textarea id="dalalInput" rows="1" maxlength="800" placeholder="Ask AASTRA about the market…"></textarea><button aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+      <form id="dalalForm" class="dform"><textarea id="dalalInput" rows="1" maxlength="800" placeholder="Ask Street ka Dalal about the market…"></textarea><button aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
       <footer><span id="dalalLeft"></span><span>AI can make mistakes · not investment advice</span></footer>
     </section>`;
   document.body.append(...wrap.children);

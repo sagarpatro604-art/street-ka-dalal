@@ -427,7 +427,7 @@ async function select(sym, user, scrollList) {
       <div class="k-seg" role="group" aria-label="Chart timeframe">${[['D', 'Daily'], ['W', 'Weekly'], ['M', 'Monthly']].map(([kk, t]) => `<button data-tf="${kk}" class="${S.tf === kk ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="tw-wlwrap"><button class="k-btn tw-star${on ? ' on' : ''}" data-twact="star" title="Add to or remove from your lists (W)">${STAR(on)} ${on ? 'In my lists' : 'Add to list'}</button><div class="tw-wlmenu" id="twWlMenu" hidden></div></span>
       <a class="k-btn" href="#/compare/${encodeURIComponent(sym)}" title="Compare with another stock">Compare</a>
-      <button class="k-btn" data-twact="dalal" title="Ask AASTRA about this stock">Ask AASTRA</button>
+      <button class="k-btn" data-twact="dalal" title="Ask Street ka Dalal about this stock">Ask Street ka Dalal</button>
       <button class="k-btn" data-twact="key" title="What the colours and letters on the chart mean">?</button>
       <span class="links"><a class="k-link" href="${H.tvUrl(sym)}" target="_blank" rel="noopener">TradingView</a><a class="k-link" href="${H.screenerUrl(sym)}" target="_blank" rel="noopener">Screener</a></span>
     </div>
