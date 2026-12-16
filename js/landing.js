@@ -59,7 +59,7 @@ const soc = (k, href, label) => `<a class="lx-soc" href="${href}" target="_blank
 export function landingHtml({ member = false, inApp = false, error = '', logo = '', ic = () => '', google = '' } = {}) {
   // Sagar 16-Dec-2026: the landing follows the site's light / dark look (html[data-theme], key skd_neon)
   const light = document.documentElement.dataset.theme === 'light';
-  const lg = light ? { v: 'icons/aastra-logo-nav-light.mp4?v=2', s: 'icons/aastra-logo-nav-light-start.webp', e: 'icons/aastra-logo-nav-light-end.webp' } : { v: 'icons/aastra-logo-nav.mp4?v=2', s: 'icons/aastra-logo-nav-start.webp', e: 'icons/aastra-logo-nav-end.webp' };
+  const lg = light ? { v: 'icons/aastra-logo-nav-light.mp4?v=3', s: 'icons/aastra-logo-nav-light-start.webp', e: 'icons/aastra-logo-nav-light-end.webp' } : { v: 'icons/aastra-logo-nav.mp4?v=2', s: 'icons/aastra-logo-nav-start.webp', e: 'icons/aastra-logo-nav-end.webp' };
   const launch = member
     ? '<button class="lx-signup" data-act="enterTerminal" type="button">Launch terminal</button>'
     : '<button class="lx-signup" data-act="signIn" type="button">Sign in</button>';
