@@ -62,11 +62,12 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
   // Netflix opening). Our own version, never their N: on black, a lime beam grows, pushes in and widens, bursts into vertical light streaks in
   // the site's colours, the streaks fold back into one beam, then the AASTRA FinAi logo plays (its archer video). The new page loads behind.
   // ONLY on a click of the AASTRA FinAi logo in the top bar (Sagar 16-Dec-2026: 'dont give that animation in every tab just give when i will
-  // click aastra finai logo'). Menu links and Launch terminal open normally. Off with reduce motion; a safety timer always lets the visitor through.
+  // click aastra finai logo'), and on Launch terminal from the landing page ('when people will open terminal from the landing page this
+  // animation will be there also'). Menu links open normally. Off with reduce motion; a safety timer always lets the visitor through.
   let covering = false;
   let pendingOpen = false;
   const letThrough = new WeakSet();
-  const FULL = '.top .brand';
+  const FULL = '.top .brand, [data-act="enterTerminal"]';
   const TRIGGER = FULL;
   document.addEventListener('click', (e) => {
     const el = e.target.closest(TRIGGER);
