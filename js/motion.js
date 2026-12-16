@@ -123,9 +123,9 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     const E = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3); // ease out
     const EI = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t); // ease in
     const seg = (t, a, b) => (t - a) / (b - a);
-    // the timeline in ms; SHORT starts straight at the burst. FULL is about 2.4 s: the logo comes in as the streaks fold, the arrow is shot
-    // about 0.38 s later and the page starts to fade in about 0.2 s after that, while the arrow is still flying (Sagar 16-Dec)
-    const T = full ? { burst: 750, spread: 950, fold: 1150, one: 1350, logo: 1200, end: 1680 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
+    // the timeline in ms; SHORT starts straight at the burst. FULL is about 3.5 s: the logo comes in as the streaks fold, the arrow is shot
+    // about 0.38 s later, the whole logo stays readable for about a second, then the page fades in (Sagar 16-Dec: 'let people read the logo for a sec')
+    const T = full ? { burst: 750, spread: 950, fold: 1150, one: 1350, logo: 1200, end: 2950 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
     let t0 = 0, went = false, lifting = false, stop = false;
     const draw = (now) => {
       if (stop) return;
@@ -176,8 +176,8 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     function lift() {
       covering = false;
       if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
-      if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.12)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
-      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 420 : 220, delay: full ? 60 : 0, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
+      if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.12)' }], { duration: 480, easing: 'ease-in-out', fill: 'forwards' });
+      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 520 : 220, delay: 0, easing: 'ease-in-out', fill: 'forwards' }).finished.then(done);
     }
     function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
   }
