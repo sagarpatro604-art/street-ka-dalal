@@ -123,8 +123,9 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     const E = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3); // ease out
     const EI = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t); // ease in
     const seg = (t, a, b) => (t - a) / (b - a);
-    // the timeline in ms; SHORT starts straight at the burst
-    const T = full ? { burst: 2300, spread: 2700, fold: 3400, one: 3900, logo: 3900, end: 5300 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
+    // the timeline in ms; SHORT starts straight at the burst. FULL is about 2.4 s: the logo comes in as the streaks fold, the arrow is shot
+    // about 0.38 s later and the page starts to fade in about 0.2 s after that, while the arrow is still flying (Sagar 16-Dec)
+    const T = full ? { burst: 750, spread: 950, fold: 1150, one: 1350, logo: 1200, end: 1680 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
     let t0 = 0, went = false, lifting = false, stop = false;
     const draw = (now) => {
       if (stop) return;
@@ -133,8 +134,8 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       if (full && t < T.burst) {
-        // grow (0-0.7 s), hold with a soft pulse, then push in: wider and full height (1.7-2.3 s)
-        const grow = E(seg(t, 0, 700)), push = EI(seg(t, 1700, T.burst));
+        // grow (0-0.35 s), a short pulse, then push in: wider and full height (0.45-0.75 s). Sagar 16-Dec: 'very slow, no one will wait this long'
+        const grow = E(seg(t, 0, 350)), push = EI(seg(t, 450, T.burst));
         const pulse = 0.85 + 0.15 * Math.sin(t / 120);
         beam(cx, 22 + push * 150, 0.05 + grow * 0.4 + push * 0.55, 0.95 * pulse, pal[0]);
         beam(cx, 80 + push * 300, 0.05 + grow * 0.4 + push * 0.55, 0.22 * pulse, pal[0], false);
@@ -176,7 +177,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
       covering = false;
       if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
       if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.12)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
-      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 420 : 220, delay: full ? 120 : 0, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
+      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 420 : 220, delay: full ? 60 : 0, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
     }
     function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
   }
