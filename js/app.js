@@ -1865,7 +1865,8 @@ function paintBrand(play = false) {
   const v = $('#brandVid'); if (!v) return;
   const light = CH.isLight();
   const b = light ? 'icons/aastra-logo-nav-light' : 'icons/aastra-logo-nav';
-  const still = () => { v.removeAttribute('src'); v.load(); v.poster = `${b}-end.webp`; };
+  // a fresh element with only the new poster (reusing the old one kept the other look's frame on screen for a second)
+  const still = () => { const n = v.cloneNode(false); n.removeAttribute('src'); n.poster = `${b}-end.webp`; v.replaceWith(n); };
   if (!play) { still(); return; }
   if (brandPlayed) return;
   brandPlayed = true;
