@@ -669,7 +669,7 @@ export async function onRequestGet({ request, env }) {
   const limit = +(env.DALAL_DAILY_LIMIT || 10);
   const used = await getUsed(env, user.uid);
   const out = { left: Math.max(0, limit - used), limit };
-  if (ADMIN_EMAILS.includes(user.email.toLowerCase()) && new URL(request.url).searchParams.has('health')) {
+  if (user.verified && ADMIN_EMAILS.includes(user.email.toLowerCase()) && new URL(request.url).searchParams.has('health')) {
     out.health = { key: !!env.GEMINI_API_KEY, kv: !!(await db(env)) || !!env.DALAL_KV, store: env.DALAL_DB ? ((await db(env)) ? 'D1' : 'D1 error') : env.DALAL_KV ? 'KV' : 'none', models: (await pickModels(env)).join(', ') };
     if (env.GEMINI_API_KEY) {
       // test each model on its own, with web search on (as real questions use it), and time it

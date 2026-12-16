@@ -60,7 +60,7 @@ async function verifyToken(token, projectId) {
     const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(s), new TextEncoder().encode(`${h}.${p}`));
     if (!ok || payload.aud !== projectId || payload.iss !== `https://securetoken.google.com/${projectId}` || payload.exp < Date.now() / 1000) return null;
-    return { email: String(payload.email || '').toLowerCase() };
+    return { email: String(payload.email || '').toLowerCase(), verified: payload.email_verified === true };
   } catch {
     return null;
   }
@@ -119,7 +119,7 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestGet({ request, env }) {
   const origin = request.headers.get('Origin');
   const user = await verifyToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.FIREBASE_PROJECT_ID || 'street-ka-dalal');
-  if (!user || !ADMIN_EMAILS.includes(user.email)) return json({ error: 'admin only' }, 401, origin);
+  if (!user || !user.verified || !ADMIN_EMAILS.includes(user.email)) return json({ error: 'admin only' }, 401, origin);
   const event = new URL(request.url).searchParams.get('event') || EVENTS[EVENTS.length - 1];
   try {
     const d = await table(env);

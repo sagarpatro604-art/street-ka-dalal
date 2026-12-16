@@ -1,0 +1,16 @@
+# Security headers for every page and file of the site (Cloudflare Pages reads this file).
+# Added 16-Dec-2026 (Sagar: "protect the data"). Members see no change.
+#   Strict-Transport-Security  browsers always use https for aastrafinai.com, even if someone types http
+#   X-Frame-Options + frame-ancestors  no other website can show Aastra inside a hidden frame (click tricks)
+#   object-src / base-uri      blocks two old ways of slipping in someone else's code
+#   Permissions-Policy         the site never asks for camera, microphone, location or payment
+# Not set on purpose: a full script Content-Security-Policy (it would need every outside script listed:
+# Firebase, TradingView, fonts, Instagram embeds; one missed source would break a page) and
+# Cross-Origin-Opener-Policy (it would break the Google sign-in popup).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
