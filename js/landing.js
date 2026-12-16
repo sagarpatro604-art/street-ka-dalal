@@ -78,7 +78,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       <div class="lx-navr"><button class="lx-theme" data-act="theme" type="button" aria-label="Switch light or dark look" title="${light ? 'Dark look' : 'Light look'}">${ic(light ? 'moon' : 'sun', 18)}</button>${launch}</div>
     </nav>
-    <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an Institution.</span></h1></div>
+    <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an <em>Institution.</em></span></h1></div>
     <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
     <div class="lx-br">
       <p>Move your cursor across the chart: Nifty 50, day by day. Behind it, every scan, result and flow we track for you.</p>

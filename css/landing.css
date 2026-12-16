@@ -31,8 +31,10 @@ body.lx-open { overflow: hidden; }
 .lx-signup:hover { background: #eef3ea; transform: translateY(-1px); }
 .lx-head { position: absolute; top: 15%; left: 0; right: 0; z-index: 50; text-align: center; padding: 0 20px; pointer-events: none; }
 .lx-head h1 { color: #fff; line-height: .95; margin: 0; text-shadow: 0 6px 40px rgba(0,0,0,.55); font-weight: 400; }
-.lx-l1 { display: block; font: italic 400 clamp(46px, 8.5vw, 124px)/1 var(--serif); letter-spacing: -.04em; animation: lxReveal 1.1s cubic-bezier(.16,1,.3,1) .25s both; }
-.lx-l2 { display: block; font: 400 clamp(44px, 8vw, 116px)/1 var(--sans); letter-spacing: -.07em; margin-top: -.02em; animation: lxReveal 1.1s cubic-bezier(.16,1,.3,1) .42s both; }
+/* headline style B (Sagar 16-Dec-2026): the logo's serif on both lines, "Institution." in green italic */
+.lx-l1 { display: block; font: 400 clamp(40px, 7.2vw, 104px)/1.08 "Libre Baskerville", Georgia, serif; letter-spacing: -.02em; animation: lxReveal 1.1s cubic-bezier(.16,1,.3,1) .25s both; }
+.lx-l2 { display: block; font: 400 clamp(40px, 7.2vw, 104px)/1.08 "Libre Baskerville", Georgia, serif; letter-spacing: -.02em; animation: lxReveal 1.1s cubic-bezier(.16,1,.3,1) .42s both; }
+.lx .lx-l2 em { font-style: italic; color: #18d68a; }   /* .lx prefix: groww.css sets .lx em { font-style: inherit } later */
 .lx-bl { position: absolute; bottom: 54px; left: 40px; max-width: 290px; z-index: 50; animation: lxUp 1s cubic-bezier(.16,1,.3,1) .7s both; }
 .lx-bl p, .lx-br p { color: rgba(255,255,255,.82); font-size: 14px; line-height: 1.6; margin: 0; }
 .lx-br { position: absolute; bottom: 70px; right: 40px; max-width: 300px; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; animation: lxUp 1s cubic-bezier(.16,1,.3,1) .85s both; }
@@ -162,6 +164,7 @@ body.lx-open { overflow: hidden; }
   .lx-bl { display: none; }
   .lx-br { left: 20px; right: 20px; bottom: 40px; max-width: none; }
   .lx-head { top: 20%; }
+  .lx-l1, .lx-l2 { font-size: 7.9vw; }   /* style B on a phone: keep it to two lines */
   .lx-cards, .lx-commgrid { grid-template-columns: 1fr; }
   .lx-faq { margin-top: 70px; }
   .lx-q { padding: 0 16px; }
@@ -190,6 +193,7 @@ html[data-theme="light"] .lx-theme { background: rgba(255,255,255,.7); border-co
 html[data-theme="light"] .lx-theme:hover { background: #fff; }
 html[data-theme="light"] .lx-signup { background: #141412; color: #fff; }
 html[data-theme="light"] .lx-signup:hover { background: #2a2b27; }
+html[data-theme="light"] .lx .lx-l2 em { color: #0b8a56; }
 html[data-theme="light"] .lx-head h1 { color: #141412; text-shadow: 0 6px 40px rgba(246,246,241,.9); }
 html[data-theme="light"] .lx-bl p, html[data-theme="light"] .lx-br p { color: #3d4742; }
 html[data-theme="light"] .lx-cta.lx-google { background: #fff; color: #141412; border: 1px solid #dcddd5; box-shadow: 0 10px 30px -10px rgba(20,20,18,.25); }
