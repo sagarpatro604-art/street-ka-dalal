@@ -72,6 +72,10 @@ html[data-theme="light"] .top .brand-vid { mix-blend-mode: multiply; background:
   body.nav-mini #topnav.topnav:hover a, body.nav-mini #topnav.topnav:hover .nv-tog { justify-content: flex-start; padding: 8px 10px; }
   body.nav-mini #topnav.topnav:hover .nv-g { height: auto; margin: 12px 10px 4px; color: var(--faint); background: none; }
   body.nav-mini #topnav.topnav:hover a.nv-sub { display: flex; }
+  /* Sagar 16-Dec-2026 'lot of tabs are not visible': on a short screen the opened menu is taller than the window and the
+     column squeezed the group headings to 1 px; nothing shrinks now, the menu scrolls instead, headings one step brighter */
+  #topnav.topnav > * { flex-shrink: 0; }
+  body.nav-mini #topnav.topnav:hover .nv-g, body:not(.nav-mini) #topnav.topnav .nv-g { color: var(--muted); }
 }
 
 /* numbers stand out: bold, tabular */
