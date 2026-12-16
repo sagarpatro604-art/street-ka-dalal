@@ -44,14 +44,113 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     if (view.childElementCount === 1 && view.firstElementChild.classList.contains('loading')) return; // the dots while a page loads
     const route = location.hash || '#/';
     if (route !== lastRoute) {
-      lastRoute = route;
-      openedAt = performance.now();
-      view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); // (6) gentle page change
-      prepare(view, true);
+      if (covering) { pendingOpen = true; return; } // the ribbon curtain is down: the page's own motion starts when it lifts
+      openPage(route, true);
     } else if (performance.now() - openedAt < OPEN_WINDOW) {
       muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) prepare(n, false); }));
     }
   }).observe(view, { childList: true, subtree: true });
+
+  function openPage(route, fade) {
+    lastRoute = route;
+    openedAt = performance.now();
+    if (fade) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); // (6) gentle page change
+    prepare(view, true);
+  }
+
+  // (7) RIBBON CURTAIN page change, Netflix style (Sagar 16-Dec-2026, option A, after his screen recording of the 8 AM Report's page change).
+  // Main menu, top-bar logo and 'Launch / Explore the terminal' only; never list rows, arrow keys, sub-tabs or the page you are already on.
+  // Vertical ribbons in the site's own colours (accent, up green, ink, down red) fall and rise across the screen from the side you clicked,
+  // a cover in the page colour follows each one, the AASTRA FinAi logo shows and pushes in, the new page loads underneath,
+  // then the strips slide away with the ribbons trailing. About 1.2 s. Nothing of the page itself is restyled.
+  let covering = false;
+  let pendingOpen = false;
+  const letThrough = new WeakSet();
+  const TRIGGER = '#topnav a[href^="#/"], .top .brand, [data-act="enterTerminal"]';
+  document.addEventListener('click', (e) => {
+    if (RM.matches || covering || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const el = e.target.closest(TRIGGER);
+    if (!el) return;
+    if (letThrough.has(el)) { letThrough.delete(el); return; }
+    const href = el.getAttribute('href');
+    const here = location.hash.replace(/^#\/?/, '');
+    if (href && href.replace(/^#\/?/, '') === here) return; // already on that page
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    curtain(e.clientX, () => { letThrough.add(el); el.click(); });
+  }, true);
+
+  function curtain(x, go) {
+    covering = true;
+    const cs = getComputedStyle(document.documentElement);
+    const css = (n, f) => cs.getPropertyValue(n).trim() || f;
+    const light = document.documentElement.dataset.theme === 'light';
+    const cover = css('--bg', light ? '#F6F6F1' : '#050505');
+    const pal = [css('--accent', '#D7F23A'), css('--pos', '#3FD98A'), css('--ink', '#F2F2EE'), css('--neg', '#FF5C5C')];
+    const n = innerWidth < 700 ? 7 : 12;
+    const raw = Array.from({ length: n }, (_, i) => 0.6 + ((i * 7 + 3) % 10) / 10); // uneven widths, like the ribbons of the Netflix N
+    const sum = raw.reduce((a, b) => a + b, 0);
+    const fromLeft = x < innerWidth / 2;
+    const ov = document.createElement('div');
+    ov.setAttribute('aria-hidden', 'true');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:auto;isolation:isolate';
+    const STAG = 14; const DUR = 300; const LAG = 70;
+    let left = 0;
+    const strips = raw.map((w, i) => {
+      const width = (w / sum) * 100;
+      const order = fromLeft ? i : n - 1 - i;
+      const dir = i % 2 ? 1 : -1; // odd strips rise from below, even ones fall from above
+      const col = pal[i % pal.length];
+      const box = `position:absolute;top:0;bottom:0;left:${left}%;width:calc(${width}% + 1px);display:block;will-change:transform;`;
+      left += width;
+      const rib = document.createElement('i');
+      rib.style.cssText = box + `background:linear-gradient(90deg, color-mix(in srgb, ${col} 55%, #000) 0%, ${col} 30%, color-mix(in srgb, ${col} 70%, #fff) 50%, ${col} 70%, color-mix(in srgb, ${col} 55%, #000) 100%);transform:translateY(${dir * 101}%)`;
+      const cov = document.createElement('i');
+      cov.style.cssText = box + `background:${cover};transform:translateY(${dir * 101}%)`;
+      ov.append(rib, cov);
+      return { rib, cov, order, dir };
+    });
+    const logo = document.createElement('img');
+    logo.src = light ? 'icons/aastra-logo-nav-light-end.webp' : 'icons/aastra-logo-nav-end.webp';
+    logo.alt = '';
+    logo.style.cssText = `position:absolute;left:50%;top:50%;width:min(520px,72vw);height:auto;aspect-ratio:840/150;transform:translate(-50%,-50%);opacity:0;mix-blend-mode:${light ? 'multiply' : 'screen'};pointer-events:none`;
+    ov.append(logo);
+    document.body.append(ov);
+    const ease = 'cubic-bezier(.7,0,.2,1)';
+    const ins = strips.map(({ rib, cov, order, dir }) => {
+      rib.animate([{ transform: `translateY(${dir * 101}%)` }, { transform: 'translateY(0)' }], { duration: DUR, delay: order * STAG, easing: ease, fill: 'forwards' });
+      return cov.animate([{ transform: `translateY(${dir * 101}%)` }, { transform: 'translateY(0)' }], { duration: DUR, delay: order * STAG + LAG, easing: ease, fill: 'forwards' });
+    });
+    const coverTime = (n - 1) * STAG + LAG + DUR;
+    logo.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 320, delay: coverTime - 200, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' });
+    let went = false;
+    const safety = setTimeout(() => { if (!went) { went = true; go(); } done(); }, 5000); // never leaves the visitor stuck behind the curtain
+    Promise.all(ins.map((a) => a.finished)).then(() => {
+      if (went) return;
+      went = true;
+      const t0 = performance.now();
+      go();
+      const wait = () => {
+        const loading = view.childElementCount === 1 && view.firstElementChild.classList.contains('loading');
+        const ready = !loading && view.dataset.route === location.hash.replace(/^#\/?/, '');
+        if ((ready && performance.now() - t0 > 160) || performance.now() - t0 > 1600) lift(); else requestAnimationFrame(wait);
+      };
+      requestAnimationFrame(wait);
+    });
+    function lift() {
+      logo.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.08)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+      covering = false;
+      if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
+      const mid = (n - 1) / 2;
+      const outs = strips.map(({ rib, cov, order, dir }, i) => {
+        const k = Math.abs(i - mid); // the strips open from the middle outward
+        cov.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 101}%)` }], { duration: DUR, delay: 60 + k * STAG, easing: ease, fill: 'forwards' });
+        return rib.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 101}%)` }], { duration: DUR, delay: 60 + k * STAG + LAG, easing: ease, fill: 'forwards' });
+      });
+      Promise.all(outs.map((a) => a.finished)).then(done);
+    }
+    function done() { clearTimeout(safety); covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
+  }
 
   // finds the parts inside a freshly drawn piece of page; what is on screen moves now, the rest when first scrolled to
   function prepare(root, isPage) {
