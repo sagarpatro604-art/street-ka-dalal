@@ -61,13 +61,13 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
   // (7) LIGHT-STREAK INTRO, Netflix style (Sagar 16-Dec-2026: 'check till 4 sec i want like this then our logo', a Pinterest clip of the
   // Netflix opening). Our own version, never their N: on black, a lime beam grows, pushes in and widens, bursts into vertical light streaks in
   // the site's colours, the streaks fold back into one beam, then the AASTRA FinAi logo plays (its archer video). The new page loads behind.
-  // FULL (about 5 s): Launch terminal and the top-bar logo. SHORT (about 0.9 s, burst and fold only, from where you clicked): main menu links.
-  // Never on list rows, arrow keys, sub-tabs or the page already open; off with reduce motion; a safety timer always lets the visitor through.
+  // ONLY on a click of the AASTRA FinAi logo in the top bar (Sagar 16-Dec-2026: 'dont give that animation in every tab just give when i will
+  // click aastra finai logo'). Menu links and Launch terminal open normally. Off with reduce motion; a safety timer always lets the visitor through.
   let covering = false;
   let pendingOpen = false;
   const letThrough = new WeakSet();
-  const FULL = '.top .brand, [data-act="enterTerminal"]';
-  const TRIGGER = '#topnav a[href^="#/"], ' + FULL;
+  const FULL = '.top .brand';
+  const TRIGGER = FULL;
   document.addEventListener('click', (e) => {
     const el = e.target.closest(TRIGGER);
     if (!el) return;
