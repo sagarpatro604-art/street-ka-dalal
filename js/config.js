@@ -15,7 +15,7 @@ export const ADMIN_EMAILS = ['sagarpatro604@gmail.com'];
 
 // Community links AASTRA shares when he greets members. Leave a link empty to hide that button.
 export const SOCIAL = {
-  whatsapp: 'https://chat.whatsapp.com/DUdUxpofHqE9auMNtDyZYr',
+  whatsapp: 'https://t.me/+ZX5fdGMs9bUxMjU1', // community link: Telegram since 16-Dec-2026 (Sagar), key name kept
   instagram: 'https://www.instagram.com/sagarpatro604/',
   linkedin: 'https://www.linkedin.com/in/sagarpps',
   telegram: '',

@@ -63,7 +63,7 @@ function locked(sec) {
     <ul class="dc-lock-list">${SECS.slice(1).map(([, n]) => `<li>${n}</li>`).join('')}</ul>
     <div class="dc-coupon"><input id="dcCoupon" placeholder="Coupon code, like SKD-XXXX-XXXX" autocomplete="off" spellcheck="false"><button class="btn primary" data-act="dcCoupon">Unlock</button></div>
     <p class="sub" id="dcCouponMsg"></p>
-    <p class="sub">Need a coupon? Ask us in the ${H.whatsapp ? `<a href="${H.esc(H.whatsapp)}" target="_blank" rel="noopener">WhatsApp community</a>` : 'WhatsApp community'}.</p>
+    <p class="sub">Need a coupon? Ask us in the ${H.whatsapp ? `<a href="${H.esc(H.whatsapp)}" target="_blank" rel="noopener">Telegram community</a>` : 'Telegram community'}.</p>
   </section>`;
 }
 

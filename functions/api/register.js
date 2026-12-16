@@ -99,7 +99,7 @@ export async function onRequestPost({ request, env }) {
     const day = istDate();
     const iph = await sha(`${request.headers.get('CF-Connecting-IP') || ''}|${day}`);
     const seen = await within(d.prepare('SELECT n FROM reg_ip WHERE k = ?').bind(iph).first(), 4000);
-    if (seen && seen.n >= 8) return json({ error: 'Too many registrations from this network today. Please try tomorrow or message us on WhatsApp.' }, 429, origin);
+    if (seen && seen.n >= 8) return json({ error: 'Too many registrations from this network today. Please try tomorrow or message us on Telegram.' }, 429, origin);
     const now = new Date().toISOString();
     const prev = await within(d.prepare('SELECT created FROM registrations WHERE event = ? AND email = ?').bind(event, email).first(), 4000);
     await within(d.batch([

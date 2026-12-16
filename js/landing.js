@@ -7,7 +7,7 @@
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LINKS = {
-  wa: 'https://chat.whatsapp.com/DUdUxpofHqE9auMNtDyZYr', tg: 'https://t.me/sagar00024',
+  wa: 'https://t.me/+ZX5fdGMs9bUxMjU1', tg: 'https://t.me/sagar00024',
   sagarIg: 'https://www.instagram.com/sagarpatro604/', sagarLi: 'https://www.linkedin.com/in/sagarpps',
   bhuvanIg: 'https://www.instagram.com/bhuvan_psri/', bhuvanLi: 'https://www.linkedin.com/in/bhuvan-pasari-8944b5250',
 };
@@ -46,7 +46,7 @@ const FAQ = [
   ['Where does the data come from?', 'From NSE filings, NSE prices and other public sources. Prices are end of day, and every page shows the date its numbers are from.'],
   ['What can I ask Street ka Dalal, the AI buddy?', 'Ask about a stock, a sector, a result or a market term. It answers in plain words using the same data you see on the terminal.'],
   ['Is my portfolio safe in Portfolio X-ray?', 'Yes. The holdings you paste are read inside your own browser and are not sent to us or stored anywhere.'],
-  ['How do I join the community?', 'Join our WhatsApp community for the morning note and market stories, and come to our free Sunday sessions on Google Meet.'],
+  ['How do I join the community?', 'Join our Telegram community for the morning note and market stories, and come to our free Sunday sessions on Google Meet.'],
   ['Who do I contact for help?', 'Write to us at founders@aastrafinai.com and one of us will get back to you.'],
 ];
 const MAIL = 'founders@aastrafinai.com';
@@ -109,7 +109,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
 
   <section class="lx-comm" id="lxCommunity"><div class="lx-eyebrow center">The community</div><h2>Learn with us</h2>
     <div class="lx-commgrid">
-      <a href="${LINKS.wa}" target="_blank" rel="noopener"><b>WhatsApp community</b><span>500+ members. The morning note, market stories and session invites.</span></a>
+      <a href="${LINKS.wa}" target="_blank" rel="noopener"><b>Telegram community</b><span>The morning note, market stories and session invites.</span></a>
       <a href="session"><b>Sunday sessions</b><span>Free and live on Google Meet with Sagar and Bhuvan.</span></a>
       <a href="${LINKS.tg}" target="_blank" rel="noopener"><b>Telegram group</b><span>Quant and factor investing talk.</span></a>
       <a href="quiz"><b>Investor persona test</b><span>What kind of investor are you? About three minutes.</span></a>
@@ -123,10 +123,10 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     ${member ? '<button class="lx-cta lg" data-act="enterTerminal" type="button">Launch terminal</button>' : `<button class="lx-cta lx-google lg" data-act="signIn" type="button">${google}<span>Continue with Google</span></button>`}</div></section>
   <footer class="lx-foot"><div class="lx-fin">
     <div class="lx-fl"><h4>Email</h4><p><a href="mailto:${MAIL}">${MAIL}</a></p>
-      <div class="lx-socs">${soc('wa', LINKS.wa, 'WhatsApp community')}${soc('tg', LINKS.tg, 'Telegram group')}</div></div>
+      <div class="lx-socs">${soc('tg', LINKS.wa, 'Telegram community')}</div></div>
     <div class="lx-cols">
       <div><h4>Terminal</h4>${CARDS.slice(0, 6).filter((c) => c[0] !== 'sectors').map(([r, t]) => `<button type="button" data-act="${member ? 'enterTerminal' : 'signIn'}" data-v="${r}">${t}</button>`).join('')}</div>
-      <div><h4>Community</h4><a href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp community</a><a href="session">Sunday sessions</a><a href="${LINKS.tg}" target="_blank" rel="noopener">Telegram group</a><a href="quiz">Investor persona test</a></div>
+      <div><h4>Community</h4><a href="${LINKS.wa}" target="_blank" rel="noopener">Telegram community</a><a href="session">Sunday sessions</a><a href="${LINKS.tg}" target="_blank" rel="noopener">Telegram group</a><a href="quiz">Investor persona test</a></div>
     </div></div>
     <!-- Sagar 16-Dec-2026: footer archer wordmark removed -->
     <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA FinAi by K. Sagar Patro and Bhuvan Pasari.</span></div>
