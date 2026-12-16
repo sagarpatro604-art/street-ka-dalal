@@ -25,6 +25,6 @@ export const SOCIAL = {
 export const DALAL_API = 'https://street-ka-dalal.pages.dev/api/dalal';
 
 export const SITE = {
-  name: 'AASTRA Fin AI',
+  name: 'AASTRA FinAi',
   tagline: 'Screeners, results and sector views on NSE data, free for our community.',
 };

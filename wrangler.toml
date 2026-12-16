@@ -1,4 +1,4 @@
-# Cloudflare Pages settings for AASTRA Fin AI. The site is plain files (no build step).
+# Cloudflare Pages settings for AASTRA FinAi. The site is plain files (no build step).
 # The Gemini key is NOT here: it is an encrypted secret (GEMINI_API_KEY) set in the Cloudflare dashboard.
 name = "street-ka-dalal"
 pages_build_output_dir = "."

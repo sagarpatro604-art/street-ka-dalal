@@ -1,4 +1,4 @@
-// AASTRA, the AI buddy of AASTRA Fin AI (Cloudflare Pages Function, POST /api/dalal).
+// AASTRA, the AI buddy of AASTRA FinAi (Cloudflare Pages Function, POST /api/dalal).
 //
 // The Gemini key never reaches the browser: it lives in this function as the secret GEMINI_API_KEY.
 // Each request must carry the member's Firebase ID token (signed-in members only). Every member gets
@@ -318,7 +318,7 @@ function buildContext(q, all, posts, extra, focus, news) {
   return s;
 }
 
-const SYSTEM = (asOf, today) => `You are "AASTRA", the friendly AI market buddy of AASTRA Fin AI, a free learning community for Indian investors and traders run by Sagar Patro and Bhuvan Pasari.
+const SYSTEM = (asOf, today) => `You are "AASTRA", the friendly AI market buddy of AASTRA FinAi, a free learning community for Indian investors and traders run by Sagar Patro and Bhuvan Pasari.
 
 How to answer:
 - Use the SITE DATA given with each question first. It is end-of-day data as of the close of ${asOf || 'the latest session'}; today is ${today} (IST). Say which date the numbers are from.

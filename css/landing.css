@@ -44,7 +44,10 @@ body.lx-open { overflow: hidden; }
 .lx-hero.lx-active .lx-hint { opacity: 0; }
 
 /* ---- cards ---- */
-.lx-cards { max-width: 1180px; margin: 64px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+/* animated AASTRA FinAi logo band (black video, screen blend = no box on the dark page) */
+.lx-logo { max-width: 1180px; margin: 48px auto 0; padding: 0 24px; }
+.lx-logo video { display: block; width: 100%; height: auto; mix-blend-mode: screen; background: #000; }
+.lx-cards { max-width: 1180px; margin: 40px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .lx-card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #0f1613; border: 1px solid #1e2a24; border-radius: 20px; padding: 22px; color: #e8f2ec; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .15s, box-shadow .15s, border-color .15s, opacity .8s; }
 .lx-card:hover { transform: translateY(-5px); border-color: #18d68a; box-shadow: 0 22px 50px rgba(0,0,0,.5); }
 .lx-card.green { background: #0e3b2e; border-color: #18543f; }

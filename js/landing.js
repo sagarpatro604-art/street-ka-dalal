@@ -12,7 +12,7 @@ const LINKS = {
   bhuvanIg: 'https://www.instagram.com/bhuvan_psri/', bhuvanLi: 'https://www.linkedin.com/in/bhuvan-pasari-8944b5250',
 };
 const FOUNDERS = [
-  // Sagar 2026-12-13: the brand is now AASTRA Fin AI (aastrafinai.com); logo and tagline still to be finalised
+  // Sagar 2026-12-13: the brand is now AASTRA FinAi (aastrafinai.com); logo and tagline still to be finalised
   { name: 'K. Sagar Patro', role: 'Research and trading', img: 'icons/founder-sagar.webp', ig: LINKS.sagarIg, igH: '@sagarpatro604', li: LINKS.sagarLi,
     // Bhuvan 2026-12-16 (doc "Changes to make here"): 3+ years of equity markets; bachelor's in finance from the Centre for Management Studies
     bio: '<b>3+ years in the equity markets</b>, trading and investing his own <b>₹50 lakh portfolio</b>. Earlier at <b>Digit Insurance</b> and <b>Vayu Capital</b>, working on financial modelling and equity research. Studied Capital Markets and Trading (CMT) at <b>Masters\' Union</b>, and holds a bachelor\'s in business (finance) from the <b>Centre for Management Studies</b>.',
@@ -41,7 +41,7 @@ const VALUES = [
 // Bhuvan 2026-12-16: FAQ in the Reco Wealth layout, simple and elegant, nothing that could give a wrong impression;
 // "Is it free" said diplomatically (start free, Premium for going deeper). First two open.
 const FAQ = [
-  ['What is AASTRA Fin AI?', 'A research terminal for Indian investors. Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy, all in one place and explained in plain words.'],
+  ['What is AASTRA FinAi?', 'A research terminal for Indian investors. Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy, all in one place and explained in plain words.'],
   ['Is it free to use?', 'You can start for free. Sign in with your Google account and the core of the terminal opens up for you: stock watch, screeners, results, sector rotation, mutual fund flows and pre-market. For those who want to go deeper, a few advanced research tools are available with Premium.'],
   ['Where does the data come from?', 'From NSE filings, NSE prices and other public sources. Prices are end of day, and every page shows the date its numbers are from.'],
   ['What can I ask AASTRA, the AI buddy?', 'Ask about a stock, a sector, a result or a market term. It answers in plain words using the same data you see on the terminal.'],
@@ -71,7 +71,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-layer lx-lit" id="lxLit"></div>
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
-      <a class="lx-brand" href="#/" data-go="top">${logo}<span>AASTRA Fin AI</span></a>
+      <a class="lx-brand" href="#/" data-go="top">${logo}<span>AASTRA FinAi</span></a>
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
       ${launch}
     </nav>
@@ -84,6 +84,10 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
       <div class="lx-rating"><span class="lx-dot"></span>Free for our 500+ member community</div>
     </div>
     <div class="lx-hint">move your cursor across the chart</div>
+  </section>
+
+  <section class="lx-logo" id="lxLogo" aria-label="AASTRA FinAi">
+    <video id="lxLogoVid" src="icons/aastra-logo-anim.mp4" poster="icons/aastra-logo-start.webp" muted playsinline preload="auto" width="1920" height="480" aria-hidden="true"></video>
   </section>
 
   <section class="lx-cards" id="lxTerminal">${CARDS.map(card).join('')}</section>
@@ -104,7 +108,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
 
   <section class="lx-moto" id="lxMission"><div class="lx-eyebrow center">Our mission</div>
     <h2>"Read the market like an institution.<br>Decide like an owner."</h2>
-    <p>AASTRA Fin AI puts the research a desk would use into the hands of every learning investor: free, in plain words, and with the source of every number on the page.</p></section>
+    <p>AASTRA FinAi puts the research a desk would use into the hands of every learning investor: free, in plain words, and with the source of every number on the page.</p></section>
   <section class="lx-values">${VALUES.map(([t, d, i]) => `<div class="lx-v"><span class="lx-ico">${ic(i, 22)}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</section>
 
   <section class="lx-comm" id="lxCommunity"><div class="lx-eyebrow center">The community</div><h2>Learn with us</h2>
@@ -130,7 +134,7 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     </div></div>
     <!-- Bhuvan 2026-12-16 picked this: the archer logo (9-Dec v6) as an outline AASTRA with the neon arrow and chart line -->
     <div class="lx-bow"><img src="icons/aastra-footer-mark.webp" alt="AASTRA" loading="lazy" width="1760" height="421"></div>
-    <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA Fin AI by K. Sagar Patro and Bhuvan Pasari.</span></div>
+    <div class="lx-disc"><span>&copy; ${new Date().getFullYear()} AASTRA FinAi</span><span>For learning only. Nothing here is investment advice or a recommendation to buy or sell any security. We are not SEBI-registered advisers. AASTRA FinAi by K. Sagar Patro and Bhuvan Pasari.</span></div>
   </footer>
 </div>`;
 }
@@ -202,6 +206,18 @@ export async function wireLanding() {
   };
   raf = requestAnimationFrame(step);
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root, threshold: 0.12 }) : null;
+  // Sagar 16-Dec-2026: the animated AASTRA FinAi logo (archer draws, releases, FinAi rises) plays once when it comes into view
+  const lv = document.getElementById('lxLogoVid');
+  if (lv) {
+    if (reduce) { lv.removeAttribute('src'); lv.poster = 'icons/aastra-logo-end.webp'; }
+    else {
+      const go = () => { const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-end.webp'; }); };
+      if ('IntersectionObserver' in window) {
+        const lo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { go(); lo.disconnect(); } }), { root, threshold: 0.6 });
+        lo.observe(lv);
+      } else go();
+    }
+  }
   root.querySelectorAll('.lx-card, .lx-founder, .lx-moto, .lx-v, .lx-comm, .lx-faq, .lx-thanks').forEach((el) => { el.classList.add('lx-rv'); if (io) io.observe(el); else el.classList.add('in'); });
 }
 export const closeLanding = () => document.body.classList.remove('lx-open');

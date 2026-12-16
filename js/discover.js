@@ -59,7 +59,7 @@ function locked(sec) {
   <section class="card dc-lock">
     <p class="eyebrow">Premium service</p>
     <h2>Your ${PREM.trial_days || 60}-day free look at Discover ended${PREM.ends ? ' on ' + H.fDate(String(PREM.ends).slice(0, 10)) : ''}.</h2>
-    <p>Discover is now part of AASTRA Fin AI Premium. Have a coupon? Type it below to unlock it.</p>
+    <p>Discover is now part of AASTRA FinAi Premium. Have a coupon? Type it below to unlock it.</p>
     <ul class="dc-lock-list">${SECS.slice(1).map(([, n]) => `<li>${n}</li>`).join('')}</ul>
     <div class="dc-coupon"><input id="dcCoupon" placeholder="Coupon code, like SKD-XXXX-XXXX" autocomplete="off" spellcheck="false"><button class="btn primary" data-act="dcCoupon">Unlock</button></div>
     <p class="sub" id="dcCouponMsg"></p>
