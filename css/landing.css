@@ -1,5 +1,5 @@
-/* Landing page (js/landing.js): a full-screen dark page over the whole site, after SectorScope's landing.
-   Its own fixed colours (it is the brand page, dark in both looks). */
+/* Landing page (js/landing.js): a full-screen page over the whole site, after SectorScope's landing.
+   Its own fixed colours: dark by default, a light set at the end of this file for html[data-theme="light"] (Sagar 16-Dec-2026). */
 body.lx-open { overflow: hidden; }
 .lx { position: fixed; inset: 0; z-index: 900; overflow-y: auto; overflow-x: hidden; background: #080d0b; color: #e8f2ec; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .lx a { text-decoration: none; }
@@ -23,6 +23,10 @@ body.lx-open { overflow: hidden; }
 .lx-pill a { color: rgba(255,255,255,.8); font-size: 14px; font-weight: 500; padding: 7px 16px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
 .lx-pill a:hover { background: rgba(255,255,255,.2); color: #fff; }
 .lx-pill a.on { background: #fff; color: #0a1c14; }
+.lx-navr { display: flex; align-items: center; gap: 10px; }
+.lx-theme { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: background .15s; }
+.lx-theme:hover { background: rgba(255,255,255,.22); }
+.lx-theme svg { width: 18px; height: 18px; }
 .lx-signup { background: #fff; color: #0a1712; border: 0; border-radius: 999px; padding: 11px 22px; font-weight: 600; font-size: 14px; transition: transform .12s, background .15s; }
 .lx-signup:hover { background: #eef3ea; transform: translateY(-1px); }
 .lx-head { position: absolute; top: 15%; left: 0; right: 0; z-index: 50; text-align: center; padding: 0 20px; pointer-events: none; }
@@ -172,3 +176,74 @@ body.lx-open { overflow: hidden; }
 .seo-pre h2 { font-size: 18px; color: #18d68a; margin: 26px 0 8px; }
 .seo-pre p, .seo-pre li { color: #b9c9c0; max-width: 820px; }
 .seo-pre a { color: #18d68a; }
+
+/* ======== LIGHT LOOK (html[data-theme="light"], the site's switch; Sagar 16-Dec-2026) ======== */
+html[data-theme="light"] .lx { background: #F6F6F1; color: #141412; }
+html[data-theme="light"] .lx-hero { background: #F6F6F1; }
+html[data-theme="light"] .lx-vignette { background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(246,246,241,.6) 100%), linear-gradient(180deg, rgba(246,246,241,.85) 0%, transparent 22%, transparent 62%, rgba(246,246,241,.92) 100%); }
+html[data-theme="light"] .lx-brand-vid { mix-blend-mode: normal; background: #F6F6F1; }
+html[data-theme="light"] .lx-pill { background: rgba(255,255,255,.7); border-color: #e1e2da; box-shadow: 0 6px 20px rgba(20,20,18,.06); }
+html[data-theme="light"] .lx-pill a { color: #3a423e; }
+html[data-theme="light"] .lx-pill a:hover { background: rgba(20,20,18,.06); color: #141412; }
+html[data-theme="light"] .lx-pill a.on { background: #141412; color: #fff; }
+html[data-theme="light"] .lx-theme { background: rgba(255,255,255,.7); border-color: #e1e2da; color: #141412; }
+html[data-theme="light"] .lx-theme:hover { background: #fff; }
+html[data-theme="light"] .lx-signup { background: #141412; color: #fff; }
+html[data-theme="light"] .lx-signup:hover { background: #2a2b27; }
+html[data-theme="light"] .lx-head h1 { color: #141412; text-shadow: 0 6px 40px rgba(246,246,241,.9); }
+html[data-theme="light"] .lx-bl p, html[data-theme="light"] .lx-br p { color: #3d4742; }
+html[data-theme="light"] .lx-cta.lx-google { background: #fff; color: #141412; border: 1px solid #dcddd5; box-shadow: 0 10px 30px -10px rgba(20,20,18,.25); }
+html[data-theme="light"] .lx-cta.lx-google:hover { background: #fbfbf8; }
+html[data-theme="light"] .lx-rating { color: #55605a; }
+html[data-theme="light"] .lx-dot { background: #0fa86a; box-shadow: 0 0 8px rgba(15,168,106,.6); }
+html[data-theme="light"] .lx-warn { color: #8a5a00 !important; }
+html[data-theme="light"] .lx-copy { border-color: rgba(20,20,18,.25); color: #141412; }
+html[data-theme="light"] .lx-err { color: #c0392b !important; }
+html[data-theme="light"] .lx-hint { color: rgba(20,20,18,.4); }
+html[data-theme="light"] .lx-card { background: #fff; border-color: #e3e4dc; color: #141412; box-shadow: 0 10px 30px rgba(20,20,18,.06); }
+html[data-theme="light"] .lx-card:hover { border-color: #0fa86a; box-shadow: 0 22px 50px rgba(20,20,18,.12); }
+html[data-theme="light"] .lx-card.green { background: #e7f4ec; border-color: #c4e3d0; }
+html[data-theme="light"] .lx-ico { background: rgba(15,168,106,.12); color: #0b8a56; }
+html[data-theme="light"] .lx-card b { color: #141412; }
+html[data-theme="light"] .lx-card .lx-d, html[data-theme="light"] .lx-card.green .lx-d { color: #55605a; }
+html[data-theme="light"] .lx-card i { color: #0b8a56; }
+html[data-theme="light"] .lx-more { color: #6b746f; }
+html[data-theme="light"] .lx-eyebrow { color: #0b8a56; }
+html[data-theme="light"] .lx-founder { background: #e7f4ec; color: #141412; }
+html[data-theme="light"] .lx-photo { background: #d6ebde; }
+html[data-theme="light"] .lx-feyebrow { color: #4d7a12; }
+html[data-theme="light"] .lx-ftext h2, html[data-theme="light"] .lx-ftext p b { color: #141412; }
+html[data-theme="light"] .lx-ftext p { color: #3d4742; }
+html[data-theme="light"] .lx-tags span { background: rgba(94,122,0,.12); color: #4d6600; }
+html[data-theme="light"] .lx-links a { color: #141412; border-color: rgba(20,20,18,.2); }
+html[data-theme="light"] .lx-links a:hover { background: rgba(20,20,18,.05); border-color: #0fa86a; }
+html[data-theme="light"] .lx-moto h2, html[data-theme="light"] .lx-comm h2, html[data-theme="light"] .lx-faq-l h2 { color: #141412; }
+html[data-theme="light"] .lx-moto p, html[data-theme="light"] .lx-faq-l p { color: #55605a; }
+html[data-theme="light"] .lx-v { background: #fff; border-color: #e3e4dc; box-shadow: 0 10px 30px rgba(20,20,18,.06); }
+html[data-theme="light"] .lx-v h3 { color: #141412; }
+html[data-theme="light"] .lx-v p { color: #55605a; }
+html[data-theme="light"] .lx-commgrid a { background: #fff; border-color: #e3e4dc; }
+html[data-theme="light"] .lx-commgrid a:hover { border-color: #0fa86a; }
+html[data-theme="light"] .lx-commgrid b { color: #141412; }
+html[data-theme="light"] .lx-commgrid span { color: #55605a; }
+html[data-theme="light"] .lx-thanks { background: linear-gradient(135deg, #e7f4ec, #d3ecdc); }
+html[data-theme="light"] .lx-tin, html[data-theme="light"] .lx-thanks h2 { color: #141412; }
+html[data-theme="light"] .lx-thanks p { color: #3d4742; }
+html[data-theme="light"] .lx .lx-faq-l a, html[data-theme="light"] .lx .lx-fl a { color: #0b8a56; }
+html[data-theme="light"] .lx-q { background: #fff; border-color: #e3e4dc; }
+html[data-theme="light"] .lx-q[open] { background: #fff; border-color: #b9dcc7; }
+html[data-theme="light"] .lx-q summary { color: #141412; }
+html[data-theme="light"] .lx-q summary:focus-visible { outline-color: #0fa86a; }
+html[data-theme="light"] .lx-pm::before, html[data-theme="light"] .lx-pm::after { background: #0fa86a; }
+html[data-theme="light"] .lx-q p { color: #55605a; }
+html[data-theme="light"] .lx-foot { background: #EEEEE8; border-top-color: #e1e2da; }
+html[data-theme="light"] .lx-foot h4 { color: #141412; }
+html[data-theme="light"] .lx-soc, html[data-theme="light"] .lx .lx-fl .lx-soc { border-color: #d6d8cf; color: #3d4742; }
+html[data-theme="light"] .lx .lx-fl .lx-soc:hover { border-color: #0fa86a; color: #0b8a56; }
+html[data-theme="light"] .lx .lx-cols a, html[data-theme="light"] .lx .lx-cols button { color: #55605a; }
+html[data-theme="light"] .lx .lx-cols a:hover, html[data-theme="light"] .lx .lx-cols button:hover { color: #0b8a56; }
+html[data-theme="light"] .lx-disc { border-top-color: #e1e2da; color: #6b746f; }
+html[data-theme="light"] .seo-pre { background: #F6F6F1; color: #141412; }
+html[data-theme="light"] .seo-pre h1 { color: #141412; }
+html[data-theme="light"] .seo-pre h2, html[data-theme="light"] .seo-pre a { color: #0b8a56; }
+html[data-theme="light"] .seo-pre p, html[data-theme="light"] .seo-pre li { color: #3d4742; }

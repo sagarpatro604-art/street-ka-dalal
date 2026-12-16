@@ -57,6 +57,9 @@ const SOC = {
 const soc = (k, href, label) => `<a class="lx-soc" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SOC[k]}</svg></a>`;
 
 export function landingHtml({ member = false, inApp = false, error = '', logo = '', ic = () => '', google = '' } = {}) {
+  // Sagar 16-Dec-2026: the landing follows the site's light / dark look (html[data-theme], key skd_neon)
+  const light = document.documentElement.dataset.theme === 'light';
+  const lg = light ? { v: 'icons/aastra-logo-nav-light.mp4?v=2', s: 'icons/aastra-logo-nav-light-start.webp', e: 'icons/aastra-logo-nav-light-end.webp' } : { v: 'icons/aastra-logo-nav.mp4?v=2', s: 'icons/aastra-logo-nav-start.webp', e: 'icons/aastra-logo-nav-end.webp' };
   const launch = member
     ? '<button class="lx-signup" data-act="enterTerminal" type="button">Launch terminal</button>'
     : '<button class="lx-signup" data-act="signIn" type="button">Sign in</button>';
@@ -71,9 +74,9 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
     <div class="lx-layer lx-lit" id="lxLit"></div>
     <div class="lx-vignette"></div>
     <nav class="lx-nav">
-      <a class="lx-brand" href="#/" data-go="top" aria-label="AASTRA FinAi home"><video class="lx-brand-vid" id="lxLogoVid" src="icons/aastra-logo-nav.mp4?v=2" poster="icons/aastra-logo-nav-start.webp" muted autoplay playsinline preload="auto" width="840" height="150" aria-hidden="true"></video></a>
+      <a class="lx-brand" href="#/" data-go="top" aria-label="AASTRA FinAi home"><video class="lx-brand-vid" id="lxLogoVid" src="${lg.v}" poster="${lg.s}" data-end="${lg.e}" muted autoplay playsinline preload="auto" width="840" height="150" aria-hidden="true"></video></a>
       <div class="lx-pill"><a class="on" data-go="top">Overview</a><a data-go="lxTerminal">Terminal</a><a data-go="lxFounders">Founders</a><a data-go="lxMission">Mission</a><a data-go="lxCommunity">Community</a><a data-go="lxFaq">FAQ</a></div>
-      ${launch}
+      <div class="lx-navr"><button class="lx-theme" data-act="theme" type="button" aria-label="Switch light or dark look" title="${light ? 'Dark look' : 'Light look'}">${ic(light ? 'moon' : 'sun', 18)}</button>${launch}</div>
     </nav>
     <div class="lx-head"><h1><span class="lx-l1">Read the market</span><span class="lx-l2">like an institution.</span></h1></div>
     <div class="lx-bl"><p>Screeners, results, sector rotation, mutual fund flows, pre-market and AASTRA, your AI buddy. Built on NSE data, explained in plain words, free for our community.</p></div>
@@ -135,12 +138,12 @@ export function landingHtml({ member = false, inApp = false, error = '', logo = 
 }
 
 /* ---------------- the hero: Nifty 50 closes, a light that follows the cursor ---------------- */
-function chartSvg(pts, bright) {
+function chartSvg(pts, bright, light = false) {
   const W = 1680, H = 950, n = pts.length, lo = Math.min(...pts), hi = Math.max(...pts), pad = H * 0.16;
   const y = (v) => H - pad - ((v - lo) / (hi - lo || 1)) * (H - 2 * pad);
-  const cw = W / n, up = bright ? '#18d68a' : '#25352f', dn = bright ? '#ff5470' : '#3a2a30';
+  const cw = W / n, up = bright ? (light ? '#0fa86a' : '#18d68a') : (light ? '#d9e3dc' : '#25352f'), dn = bright ? (light ? '#e0445e' : '#ff5470') : (light ? '#ecdade' : '#3a2a30');
   let grid = '';
-  for (let g = 0; g <= 6; g++) { const yy = (g * H) / 6; grid += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="${bright ? 'rgba(24,214,138,0.10)' : 'rgba(255,255,255,0.035)'}" stroke-width="1"/>`; }
+  for (let g = 0; g <= 6; g++) { const yy = (g * H) / 6; grid += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="${bright ? 'rgba(24,214,138,0.10)' : (light ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.035)')}" stroke-width="1"/>`; }
   let body = '';
   const f = bright ? ' filter="url(#gl)"' : '';
   for (let i = 1; i < n; i++) {
@@ -152,10 +155,10 @@ function chartSvg(pts, bright) {
   let extra = '', defs = '';
   if (bright) {
     const line = pts.map((v, i) => `${((i + 0.5) * cw).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    extra = `<path d="M ${(0.5 * cw).toFixed(1)},${H} L ${line.split(' ').join(' L ')} L ${((n - 0.5) * cw).toFixed(1)},${H} Z" fill="url(#ag)"/><polyline points="${line}" fill="none" stroke="#8ef5c4" stroke-width="2.4" filter="url(#gl)"/>`;
+    extra = `<path d="M ${(0.5 * cw).toFixed(1)},${H} L ${line.split(' ').join(' L ')} L ${((n - 0.5) * cw).toFixed(1)},${H} Z" fill="url(#ag)"/><polyline points="${line}" fill="none" stroke="${light ? '#0e9a62' : '#8ef5c4'}" stroke-width="2.4" filter="url(#gl)"/>`;
     defs = '<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18d68a" stop-opacity="0.28"/><stop offset="1" stop-color="#18d68a" stop-opacity="0"/></linearGradient><filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><rect width="${W}" height="${H}" fill="${bright ? '#050a08' : '#080d0b'}"/>${defs}${grid}${extra}${body}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><rect width="${W}" height="${H}" fill="${light ? '#F6F6F1' : (bright ? '#050a08' : '#080d0b')}"/>${defs}${grid}${extra}${body}</svg>`;
   return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
 }
 
@@ -176,8 +179,8 @@ export async function wireLanding() {
   // at once, so FinAi rises (about 0.43 s in) together with the "Read the market like an institution" headline.
   const lv = document.getElementById('lxLogoVid');
   if (lv) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { lv.removeAttribute('autoplay'); lv.pause(); lv.removeAttribute('src'); lv.load(); lv.poster = 'icons/aastra-logo-nav-end.webp'; }
-    else { lv.currentTime = 0; const p = lv.play(); if (p) p.catch(() => { lv.poster = 'icons/aastra-logo-nav-end.webp'; }); }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { lv.removeAttribute('autoplay'); lv.pause(); lv.removeAttribute('src'); lv.load(); lv.poster = lv.dataset.end; }
+    else { lv.currentTime = 0; const p = lv.play(); if (p) p.catch(() => { lv.poster = lv.dataset.end; }); }
   }
   const pills = [...root.querySelectorAll('.lx-pill a')];
   root.addEventListener('scroll', () => {
@@ -190,7 +193,7 @@ export async function wireLanding() {
     const d = await fetch('data/hist/idx_recent.json', { cache: 'force-cache' }).then((r) => r.json());
     pts = (d.s?.['Nifty 50'] || []).filter((v) => v != null).slice(-130);
   } catch { /* the page works without the chart */ }
-  if (pts.length > 10 && document.getElementById('lxBase')) { document.getElementById('lxBase').style.backgroundImage = chartSvg(pts, false); document.getElementById('lxLit').style.backgroundImage = chartSvg(pts, true); }
+  if (pts.length > 10 && document.getElementById('lxBase')) { const lt = document.documentElement.dataset.theme === 'light'; document.getElementById('lxBase').style.backgroundImage = chartSvg(pts, false, lt); document.getElementById('lxLit').style.backgroundImage = chartSvg(pts, true, lt); }
   const touch = window.matchMedia('(pointer: coarse)').matches, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mx = -999, my = -999, sx = -999, sy = -999, t0 = 0, moved = false;
   hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; moved = true; if (sx < -900) { sx = mx; sy = my; } hero.classList.add('lx-active'); });
