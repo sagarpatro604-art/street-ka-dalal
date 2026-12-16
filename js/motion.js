@@ -127,7 +127,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     // the dark look's colours, always on black like the reference
     const pal = ['#D7F23A', '#9BE15D', '#F2F2EE', '#FF6B57', '#D7F23A', '#9BE15D'];
     const W = innerWidth, H = innerHeight, cx = full ? W / 2 : x0;
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(Math.max(devicePixelRatio || 1, 2), 3); // HD: at least twice the screen's pixels, so the streaks stay sharp and smooth
     const ov = document.createElement('div');
     ov.setAttribute('aria-hidden', 'true');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:auto;isolation:isolate;background:#000;opacity:0';
@@ -140,7 +140,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
       vid = document.createElement('video');
       vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
       // intro copy of the logo (logo-intro/ in the sandbox): taller frame with room above, so the arrow flies well up (Sagar 16-Dec)
-      vid.src = 'icons/aastra-logo-intro.mp4?v=1'; vid.poster = 'icons/aastra-logo-intro-start.webp';
+      vid.src = 'icons/aastra-logo-intro-hd.mp4?v=1'; vid.poster = 'icons/aastra-logo-intro-hd-start.webp'; // HD: 1680 x 1200, twice the shown size
       vid.style.cssText = 'position:absolute;left:50%;top:50%;width:min(620px,80vw);height:auto;aspect-ratio:840/600;transform:translate(-50%,-87.5%);transform-origin:50% 87.5%;opacity:0;mix-blend-mode:screen;background:#000';
       ov.append(vid);
     }
@@ -153,12 +153,40 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     const streaks = Array.from({ length: W < 700 ? 38 : 64 }, () => ({
       x: rnd(), w: 1.5 + rnd() ** 4 * (W < 700 ? 34 : 56), c: pal[Math.floor(rnd() * pal.length)], a: 0.22 + rnd() * 0.6, f: rnd() * 6.28, v: (rnd() - 0.5) * 0.06, hot: rnd() < 0.18,
     }));
+    // each bar is drawn from a small ready-made picture: a soft round glow across, faded out at both ends, so no bar ever shows a box
+    // edge (Sagar 16-Dec: 'there is difference in the bar frame and other frame anyone can see it')
+    const sprites = {};
+    const sprite = (col, hot) => {
+      const key = col + hot;
+      if (sprites[key]) return sprites[key];
+      const sw = 64, sh = 256;
+      const c = document.createElement('canvas');
+      c.width = sw; c.height = sh;
+      const sx = c.getContext('2d');
+      const img = sx.createImageData(sw, sh);
+      const d = img.data;
+      const r = parseInt(col.slice(1, 3), 16), gr = parseInt(col.slice(3, 5), 16), bl = parseInt(col.slice(5, 7), 16);
+      for (let j = 0; j < sh; j++) {
+        const v = j / (sh - 1);
+        const e = Math.min(1, v / 0.14, (1 - v) / 0.14);
+        const fade = e * e * (3 - 2 * e); // smooth fade at the top and bottom
+        for (let i = 0; i < sw; i++) {
+          const u = (i + 0.5) / sw - 0.5;
+          const glow = Math.exp(-(u * u) / (2 * 0.16 * 0.16));
+          const core = hot ? Math.exp(-(u * u) / (2 * 0.045 * 0.045)) : 0; // a white-hot centre line
+          const k = (i + j * sw) * 4;
+          d[k] = r + (255 - r) * core; d[k + 1] = gr + (255 - gr) * core; d[k + 2] = bl + (255 - bl) * core;
+          d[k + 3] = 255 * glow * fade;
+        }
+      }
+      sx.putImageData(img, 0, 0);
+      return (sprites[key] = c);
+    };
     const beam = (x, w, h, a, col, hot = true) => { // one glowing vertical bar, centred on x, h = share of the screen height
       if (w <= 0 || a <= 0) return;
-      const y = (H - H * h) / 2;
-      const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, col); g.addColorStop(0.5, hot ? '#FFFFFF' : col); g.addColorStop(0.7, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(x - w / 2, y, w, H * h);
+      const ww = w * 1.3; // the round glow is narrower than the old flat one at the same width
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.drawImage(sprite(col, hot), x - ww / 2, (H - H * h) / 2, ww, H * h);
     };
     const E = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3); // ease out
     const EI = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t); // ease in
