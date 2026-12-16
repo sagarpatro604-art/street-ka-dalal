@@ -21,7 +21,7 @@ const BASE = { sym: '', tf: 'D', sort: null, filt: '', view: 'list', gn: 4, gp: 
 const loadS = (k, dflt) => { try { return { ...BASE, ...dflt, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...BASE, ...dflt }; } };
 const STATES = { watch: loadS(KEYS.watch, { list: 'wl0' }), scan: loadS(KEYS.scan, { list: 'sc:trend' }), groups: loadS(KEYS.groups, { list: '', lvl: 'sector', trend: 'all' }), discover: loadS(KEYS.discover, { list: 'today:pos' }) };
 let S = STATES.watch;
-const pack = (w) => ({ list: w.list, sym: w.sym, tf: w.tf, sort: w.sort, view: w.view, gn: w.gn, open: w.open, lvl: w.lvl, trend: w.trend });
+const pack = (w) => ({ list: w.list, sym: w.sym, tf: w.tf, sort: w.sort, view: w.view, gn: w.gn, open: w.open, gsort: w.gsort, lvl: w.lvl, trend: w.trend });
 const saveS = () => { try { localStorage.setItem(KEYS[MODE], JSON.stringify(pack(S))); } catch {} };
 const doorOf = (id) => (/^(wl\d+|gain|lose|all)$/.test(id) ? 'watch' : /^(sec|ind|th):/.test(id) ? 'groups' : 'scan');
 // open a door on a given list (links from other pages); returns the door's address
@@ -247,6 +247,7 @@ async function mount() {
   if (MODE === 'discover') await ensureGroup(S.list);
   $('#twMenu').addEventListener('click', onMenuClick);
   $('#twMenu').addEventListener('input', (e) => { if (e.target.id === 'twMq') { MQ = e.target.value; paintMenu(true); } });
+  $('#twMenu').addEventListener('change', (e) => { const g = e.target.dataset?.gsort; if (g === undefined) return; S.gsort = { ...(S.gsort || {}), [g]: e.target.value }; saveS(); paintMenu(); });
   $('#twMenuBtn').addEventListener('click', () => document.body.classList.toggle('tm-open'));
   $('#twFlt').addEventListener('change', (e) => { const k = e.target.dataset.f; if (!k) return; F[k] = ['rs', 'tv'].includes(k) ? Number(e.target.value) : e.target.value; try { localStorage.setItem(FKEY, JSON.stringify(F)); } catch {} S.gp = 0; paintList(false); });
   $('#twFilt').addEventListener('input', (e) => { S.filt = e.target.value; S.gp = 0; paintList(false); });
@@ -279,8 +280,13 @@ function paintMenu(keepFocus) {
   groups.forEach((g) => {
     const items = LISTS.filter((l) => l.g === g && (!q || l.n.toLowerCase().includes(q)) && (MODE !== 'groups' || !S.trend || S.trend === 'all' || l.trend === S.trend));
     if (!items.length && !(MODE === 'watch' && g === 'My lists')) return;
-    const open = q || MODE !== 'scan' || S.open?.[g] !== false;
-    h += `<div class="tm-f${open ? ' open' : ''}"><button class="tm-ft" data-fold="${H.esc(g)}">${H.esc(g)}<small>${items.length}</small></button>`;
+    // every heading opens / closes, and has its own sort menu (Sagar 16-Dec-2026: 'a dropdown shorting option to every subheading')
+    const gs = S.gsort?.[g] || '';
+    if (gs === 'big' || gs === 'small') { const c = new Map(items.map((l) => [l, cnt(l)])); items.sort((a, b) => (gs === 'big' ? c.get(b) - c.get(a) : c.get(a) - c.get(b))); }
+    if (gs === 'az') items.sort((a, b) => a.n.localeCompare(b.n));
+    const open = q || S.open?.[g] !== false;
+    h += `<div class="tm-f${open ? ' open' : ''}"><div class="tm-fh"><button class="tm-ft" data-fold="${H.esc(g)}" title="${open ? 'Close' : 'Open'} this group">${H.esc(g)}<small>${items.length}</small></button>`
+      + `<select class="tm-gs${gs ? ' on' : ''}" data-gsort="${H.esc(g)}" title="Sort the lists in ${H.esc(g)}" aria-label="Sort the lists in ${H.esc(g)}">${[['', 'Default'], ['big', 'Most stocks'], ['small', 'Fewest stocks'], ['az', 'A to Z']].map(([k, t]) => `<option value="${k}"${k === gs ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
     if (open) {
       h += `<div class="tm-items">${items.map((l) => `<button class="tm-i${l.id === S.list ? ' on' : ''}" data-l="${H.esc(l.id)}" title="${H.esc(l.about || '')}"><span>${H.esc(l.n)}</span>${MODE === 'groups' ? SC.trendPill(l.trend) : ''}<b>${cnt(l)}</b></button>`).join('')}</div>`;
       if (MODE === 'watch' && g === 'My lists') h += `<div class="tm-act"><button class="k-chip" data-wlact="new">New list</button>${isMine(S.list) ? '<button class="k-chip" data-wlact="rename">Rename</button><button class="k-chip" data-wlact="delete">Delete</button>' : ''}</div>`;

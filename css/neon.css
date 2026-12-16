@@ -92,3 +92,15 @@ th, .tbl th, .tbl th button { color: var(--muted) !important; }
 
 /* the landing keeps its own look (it is already black with green) */
 .lx a { color: inherit; }
+
+/* list menu group headings (Discover, Screeners, Groups, Stock watch): own colour, font and size, open / close arrow and a sort menu
+   (Sagar 16-Dec-2026: 'give subheading a different colour and font and size, and a dropdown shorting option to every subheading') */
+.tm-fh { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding-right: 2px; border-bottom: 1px solid var(--line); }
+.tm-fh .tm-ft { flex: 1; min-width: 0; padding: 7px 4px 7px 6px; font: var(--fw-bold) var(--fs-md)/1.2 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--accent); white-space: nowrap; overflow: hidden; }
+.tm-fh .tm-ft:hover { color: var(--ink); }
+.tm-fh .tm-ft::before { content: ''; width: 6px; height: 6px; margin: 0 4px 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease; flex: none; }
+.tm-f.open .tm-fh .tm-ft::before { content: ''; transform: rotate(45deg); margin-top: -3px; }
+.tm-fh .tm-ft small { margin-left: 6px; font: var(--fw-med) var(--fs-xs)/1 var(--sans); color: var(--muted); }
+.tm-gs { flex: none; max-width: 80px; height: 24px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font: var(--fw-med) var(--fs-xs) var(--sans); cursor: pointer; }
+.tm-gs:hover, .tm-gs.on { color: var(--ink); border-color: var(--accent-line); }
+.tm-f:first-of-type .tm-fh { margin-top: 2px; }

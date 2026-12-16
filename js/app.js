@@ -4,7 +4,7 @@ import { mountDalal, setDalalContext, openDalal } from './dalal.js';
 import * as CH from './charts.js';
 import * as RS from './research.js';
 import * as LB from './library.js';
-import * as T from './terminal.js';
+import * as T from './terminal.js?v=20261216d';
 import * as SC from './scan.js';
 import * as DC from './discover.js';
 import * as RP from './resplus.js';
