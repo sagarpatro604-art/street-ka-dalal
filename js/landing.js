@@ -14,11 +14,13 @@ const LINKS = {
 const FOUNDERS = [
   // Sagar 2026-12-13: the brand is now AASTRA Fin AI (aastrafinai.com); logo and tagline still to be finalised
   { name: 'K. Sagar Patro', role: 'Research and trading', img: 'icons/founder-sagar.webp', ig: LINKS.sagarIg, igH: '@sagarpatro604', li: LINKS.sagarLi,
-    bio: '<b>Three years in the Indian markets</b>, trading and investing his own <b>₹50 lakh portfolio</b>. Earlier at <b>Digit Insurance</b> and <b>Vayu Capital</b>, working on financial modelling and equity research. Studied Capital Markets and Trading (CMT) at <b>Masters\' Union</b>, after a BBA in Finance from <b>Jain University</b>.',
-    tags: ['Ex Digit Insurance', 'Ex Vayu Capital', 'Financial modelling', 'Equity research', 'CMT, Masters\' Union', 'BBA Finance, Jain University'] },
+    // Bhuvan 2026-12-16 (doc "Changes to make here"): 3+ years of equity markets; bachelor's in finance from the Centre for Management Studies
+    bio: '<b>3+ years in the equity markets</b>, trading and investing his own <b>₹50 lakh portfolio</b>. Earlier at <b>Digit Insurance</b> and <b>Vayu Capital</b>, working on financial modelling and equity research. Studied Capital Markets and Trading (CMT) at <b>Masters\' Union</b>, and holds a bachelor\'s in business (finance) from the <b>Centre for Management Studies</b>.',
+    tags: ['Ex Digit Insurance', 'Ex Vayu Capital', 'Financial modelling', 'Equity research', 'CMT, Masters\' Union', 'Bachelor\'s in Finance, CMS'] },
   { name: 'Bhuvan Pasari', role: 'Markets and growth', img: 'icons/founder-bhuvan.webp', ig: LINKS.bhuvanIg, igH: '@bhuvan_psri', li: LINKS.bhuvanLi,
-    bio: '<b>Five years in the stock market</b>, investing his own <b>₹20 lakh portfolio</b>, with a year of building as an <b>entrepreneur</b>. Studies finance and marketing, and holds a BBA from <b>Jain University</b>.',
-    tags: ['5 years in markets', 'Entrepreneur', 'Finance and marketing', 'BBA, Jain University'] },
+    // Bhuvan 2026-12-16 (doc "Changes to make here"): his own words, typos fixed
+    bio: '<b>Into equity markets since the age of 19</b>, now investing his own <b>₹20 lakh portfolio</b> through swing trades. <b>3+ years in retail marketing</b>. Studied finance and marketing, and holds a bachelor\'s in business from the <b>Centre for Management Studies</b>.',
+    tags: ['In markets since 19', 'Swing trading', '3+ years in retail marketing', 'Finance and marketing', 'Bachelor\'s in Business, CMS'] },
 ];
 // [route, title, one line, icon name, green?]
 const CARDS = [
