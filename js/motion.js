@@ -84,7 +84,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
 
   // (8) INTRO SOUND (Sagar 16-Dec-2026: 'use netflix like sound'). Our own cinematic sound, made in the browser (no file), never Netflix's
   // 'ta-dum' (a registered sound mark): a swell rising into the streaks with a soft whoomp at the burst and a shimmer over them, then at the
-  // arrow's release a bow twang and one deep boom with a long tail. Full intro only, started by the visitor's own click.
+  // arrow's release a bow twang, a swoosh as it flies up and one deep boom with a long tail. Full intro only, started by the visitor's own click.
   let actx = null;
   let abus = null;
   function audio() {
@@ -157,6 +157,14 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     env(tg, t, 0.18, 0.005, 0.3);
     tw.connect(lp).connect(tg); tg.connect(bus.dry);
     tw.start(t); tw.stop(t + 0.34);
+    const w = noise(ac, 0.7); // the arrow's swoosh as it flies up (Sagar 16-Dec: 'swoosh while arrow release'): air rising in pitch
+    const wb = ac.createBiquadFilter();
+    wb.type = 'bandpass'; wb.Q.value = 1.6;
+    wb.frequency.setValueAtTime(500, t); wb.frequency.exponentialRampToValueAtTime(5200, t + 0.5);
+    const wg = ac.createGain();
+    wg.gain.setValueAtTime(0.0001, t); wg.gain.exponentialRampToValueAtTime(0.9, t + 0.07); wg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    w.connect(wb).connect(wg); wg.connect(bus.dry); wg.connect(bus.verb);
+    w.start(t); w.stop(t + 0.7);
     const b = t + 0.06; // the deep boom, a breath after the string
     [[55, 0.75], [110, 0.28], [165, 0.08]].forEach(([f, a]) => {
       const o = ac.createOscillator();
