@@ -629,9 +629,9 @@ async function viewStock(sym, embed = false) {
     </section>
   </div>
   <section class="card"><div class="card-head"><h2>In the news ${feed.updated ? `<span class="k-pill ${(Date.now() - new Date(feed.updated)) / 3600000 > 12 ? 'warn' : 'ok'}" title="When our news feed last updated">News ${ago(feed.updated)}</span>` : ''}</h2><a href="https://news.google.com/search?q=${encodeURIComponent('"' + String(x.n || sym).replace(/\s+(limited|ltd\.?)$/i, '') + '"')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">More on Google News →</a></div>
-    ${inNews.length ? `<ul class="heads-list">${inNews.map(headItem).join('')}</ul>` : '<p class="sub">No headlines about this company in the last 7 days from our sources. Ask AASTRA, he searches the latest news live.</p>'}
+    ${inNews.length ? `<ul class="heads-list">${inNews.map(headItem).join('')}</ul>` : '<p class="sub">No headlines about this company in the last 7 days from our sources. Ask Street ka Dalal, he searches the latest news live.</p>'}
   </section>
-  <p class="sub legend">Facts from NSE and public company data via Sector Scope. Not investment advice, please do your own research. Ask AASTRA for more about ${esc(sym)}.</p>`;
+  <p class="sub legend">Facts from NSE and public company data via Sector Scope. Not investment advice, please do your own research. Ask Street ka Dalal for more about ${esc(sym)}.</p>`;
 }
 
 /* ---------------- quarterly results (copy of Sector Scope > Equity Research > Earnings) ---------------- */
@@ -1386,7 +1386,7 @@ const DAY_PLAN = [
   ['Next morning ~7 AM', "Sector Scope checks Upstox's own candle against NSE's close (audit, nothing changes on the site)"],
 ];
 const OTHER_PLAN = [['Weekly', 'Company fundamentals and shareholding (each company refetched every 7 days)'], ['Monthly', 'Mutual fund buying, when the new month\'s AMC file is imported (~10th–15th)'],
-  ['As released', 'India macro figures (CPI, IIP, GDP, repo...)'], ['Live', 'AASTRA answers (site data + Google News at the moment you ask)'], ['~1 minute after a change', 'Site features; open tabs reload themselves within 10 minutes']];
+  ['As released', 'India macro figures (CPI, IIP, GDP, repo...)'], ['Live', 'Street ka Dalal answers (site data + Google News at the moment you ask)'], ['~1 minute after a change', 'Site features; open tabs reload themselves within 10 minutes']];
 const DAILY_KEYS = ['prices', 'indices', 'breadth', 'fiidii', 'screeners', 'sectors', 'stocks', 'filings'];
 
 // Windows task times: "06-10-2026 05:15:00 PM" -> "Tue, 6 Oct, 5:15 PM"; "08:45:00 PM" -> "8:45 PM"
@@ -1440,7 +1440,7 @@ async function adminUpdates() {
   // the 30-minute news push is newer than the last full publish for headlines and filings
   const lv = await liveNews();
   const istMin = (z) => { const d = new Date(z); return isNaN(d) ? null : new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16); };
-  if (lv) st.sections = st.sections.map((x) => (x.key === 'headlines' && lv.headlines?.updated ? { ...x, as_of: istMin(lv.headlines.updated), when: 'Every 30 minutes (live branch), plus every publish; AASTRA also searches live' }
+  if (lv) st.sections = st.sections.map((x) => (x.key === 'headlines' && lv.headlines?.updated ? { ...x, as_of: istMin(lv.headlines.updated), when: 'Every 30 minutes (live branch), plus every publish; Street ka Dalal also searches live' }
     : x.key === 'filings' && lv.filings?.filings ? { ...x, as_of: [newestFiling(lv.filings), x.as_of].sort().pop(), when: 'Every 30 minutes (live branch), plus every publish; shows the newest filing time' } : x));
   const last = (st.runs || [])[0] || {};
   const items = cl?.items || [];
@@ -1492,7 +1492,7 @@ async function adminUpdates() {
 async function viewAdmin() {
   if (!A.isAdmin()) return '<div class="empty card">This area is for the admin.</div>';
   const t = ui.admin.tab;
-  const tabs = [['analytics', 'Analytics'], ['publisher', 'Publisher'], ['updates', 'Updates & change log'], ['members', 'Members'], ['logins', 'Login log'], ['asks', 'AASTRA questions'], ['regs', 'Registrations'], ['quiz', 'Persona test'], ['premium', 'Premium'], ['status', 'Data status']];
+  const tabs = [['analytics', 'Analytics'], ['publisher', 'Publisher'], ['updates', 'Updates & change log'], ['members', 'Members'], ['logins', 'Login log'], ['asks', 'Street ka Dalal questions'], ['regs', 'Registrations'], ['quiz', 'Persona test'], ['premium', 'Premium'], ['status', 'Data status']];
   if (!ui.purged) { ui.purged = true; A.purgeOld(90).then((n) => n && toast(`Cleaned ${n} records older than 90 days`)).catch(() => {}); }
   let body = '';
   if (t === 'analytics') {
@@ -1626,11 +1626,11 @@ async function viewAdmin() {
     const qs = await A.listAsks(200);
     const day = Date.now() - 86400000;
     body = `<div class="stats big"><div><b>${qs.filter((x) => x.at && new Date(x.at) > day).length}</b><span>questions today</span></div><div><b>${qs.length}</b><span>in the last 200</span></div><div><b>${new Set(qs.map((x) => x.uid)).size}</b><span>members asking</span></div><div><b>${qs.filter((x) => x.web).length}</b><span>used web search</span></div></div>
-    <p class="sub">What members ask AASTRA, newest first. Good for spotting what to write about next. Kept for 90 days.</p>
+    <p class="sub">What members ask Street ka Dalal, newest first. Good for spotting what to write about next. Kept for 90 days.</p>
     <section class="card flush">${table('asks', qs, [
       { k: 'at', label: 'When', fmt: (x) => `${fDT(x.at)}<span class="sub">${ago(x.at)}</span>` },
       { k: 'name', label: 'Member', fmt: (x) => `<b>${esc(x.name)}</b><span class="sub">${esc(x.email)}</span>` },
-      { k: 'q', label: 'Question → answer', fmt: (x) => `<b>${esc(x.q)}</b><details class="ans"><summary>AASTRA's answer${x.web ? ' · used web' : ''}</summary><div class="prose sm">${md(x.a)}</div></details>` },
+      { k: 'q', label: 'Question → answer', fmt: (x) => `<b>${esc(x.q)}</b><details class="ans"><summary>Street ka Dalal's answer${x.web ? ' · used web' : ''}</summary><div class="prose sm">${md(x.a)}</div></details>` },
     ], 'No questions yet.')}</section>`;
   } else if (t === 'logins') {
     const ls = await A.listLogins(300);
@@ -1645,7 +1645,7 @@ async function viewAdmin() {
       ${Object.entries(m?.sections || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v === true ? chip('OK', 'good') : esc(String(v))}</dd>`).join('')}</dl>
       ${stale ? '<p class="notice">Data is more than a day old. Check that your PC and Sector Scope were on after the close (task "SectorScope SKD Publish").</p>' : '<p class="sub">Publishes automatically on weekdays at 5:15 PM and 8:45 PM from your PC.</p>'}
     </section>
-    <section class="card"><div class="card-head"><h2>AASTRA (AI buddy)</h2><button class="btn sm" data-act="dalalHealth">Check AASTRA</button></div>
+    <section class="card"><div class="card-head"><h2>Street ka Dalal (AI buddy)</h2><button class="btn sm" data-act="dalalHealth">Check Street ka Dalal</button></div>
       <div id="dalalHealth" class="sub">Checks the Gemini key, the daily-limit store and that Gemini answers.</div>
     </section>`;
   }
@@ -1962,7 +1962,7 @@ const ACTS = {
       const d = await r.json();
       const h = d.health || {};
       box.innerHTML = `<dl class="kv wide"><dt>Gemini key</dt><dd>${h.key ? chip('set', 'good') : chip('missing', 'warn')}</dd><dt>Daily-limit store</dt><dd>${h.kv ? chip(`connected${h.store ? ' · ' + h.store : ''}`, 'good') : chip('missing', 'warn')}</dd><dt>Gemini</dt><dd>${esc(h.gemini || '-')}</dd><dt>Models</dt><dd>${esc(h.models || '-')}</dd><dt>Backup 1: Groq</dt><dd>${esc(h.groq || '-')}</dd><dt>Backup 2: Claude</dt><dd>${esc(h.claude || '-')}</dd><dt>Your questions left</dt><dd>${d.left ?? '-'} / ${d.limit ?? '-'}</dd></dl>`;
-    } catch (e) { box.textContent = 'Could not reach AASTRA: ' + e.message; }
+    } catch (e) { box.textContent = 'Could not reach Street ka Dalal: ' + e.message; }
   },
   ...AN.anActs({ A, esc, num, toast, premAdmin, REG_EVENTS }, () => render()),
   adminTab: (el) => { ui.admin.tab = el.dataset.v; ui.edit = null; render(); },
