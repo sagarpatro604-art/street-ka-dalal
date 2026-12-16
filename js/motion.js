@@ -58,98 +58,125 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     prepare(view, true);
   }
 
-  // (7) RIBBON CURTAIN page change, Netflix style (Sagar 16-Dec-2026, option A, after his screen recording of the 8 AM Report's page change).
-  // Main menu, top-bar logo and 'Launch / Explore the terminal' only; never list rows, arrow keys, sub-tabs or the page you are already on.
-  // Vertical ribbons in the site's own colours (accent, up green, ink, down red) fall and rise across the screen from the side you clicked,
-  // a cover in the page colour follows each one, the AASTRA FinAi logo shows and pushes in, the new page loads underneath,
-  // then the strips slide away with the ribbons trailing. About 1.2 s. Nothing of the page itself is restyled.
+  // (7) LIGHT-STREAK INTRO, Netflix style (Sagar 16-Dec-2026: 'check till 4 sec i want like this then our logo', a Pinterest clip of the
+  // Netflix opening). Our own version, never their N: on black, a lime beam grows, pushes in and widens, bursts into vertical light streaks in
+  // the site's colours, the streaks fold back into one beam, then the AASTRA FinAi logo plays (its archer video). The new page loads behind.
+  // FULL (about 5 s): Launch terminal and the top-bar logo. SHORT (about 0.9 s, burst and fold only, from where you clicked): main menu links.
+  // Never on list rows, arrow keys, sub-tabs or the page already open; off with reduce motion; a safety timer always lets the visitor through.
   let covering = false;
   let pendingOpen = false;
   const letThrough = new WeakSet();
-  const TRIGGER = '#topnav a[href^="#/"], .top .brand, [data-act="enterTerminal"]';
+  const FULL = '.top .brand, [data-act="enterTerminal"]';
+  const TRIGGER = '#topnav a[href^="#/"], ' + FULL;
   document.addEventListener('click', (e) => {
-    if (RM.matches || covering || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const el = e.target.closest(TRIGGER);
     if (!el) return;
-    if (letThrough.has(el)) { letThrough.delete(el); return; }
+    if (letThrough.has(el)) { letThrough.delete(el); return; } // our own replayed click: let it navigate (checked first, so a stale pass is never left behind)
+    if (RM.matches || covering || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const href = el.getAttribute('href');
     const here = location.hash.replace(/^#\/?/, '');
     if (href && href.replace(/^#\/?/, '') === here) return; // already on that page
     e.preventDefault();
     e.stopImmediatePropagation();
-    curtain(e.clientX, () => { letThrough.add(el); el.click(); });
+    curtain(e.clientX || innerWidth / 2, el.matches(FULL), () => { letThrough.add(el); el.click(); });
   }, true);
 
-  function curtain(x, go) {
+  function curtain(x0, full, go) {
     covering = true;
-    const cs = getComputedStyle(document.documentElement);
-    const css = (n, f) => cs.getPropertyValue(n).trim() || f;
-    const light = document.documentElement.dataset.theme === 'light';
-    const cover = css('--bg', light ? '#F6F6F1' : '#050505');
-    const pal = [css('--accent', '#D7F23A'), css('--pos', '#3FD98A'), css('--ink', '#F2F2EE'), css('--neg', '#FF5C5C')];
-    const n = innerWidth < 700 ? 7 : 12;
-    const raw = Array.from({ length: n }, (_, i) => 0.6 + ((i * 7 + 3) % 10) / 10); // uneven widths, like the ribbons of the Netflix N
-    const sum = raw.reduce((a, b) => a + b, 0);
-    const fromLeft = x < innerWidth / 2;
+    // the dark look's colours, always on black like the reference
+    const pal = ['#D7F23A', '#9BE15D', '#F2F2EE', '#FF6B57', '#D7F23A', '#9BE15D'];
+    const W = innerWidth, H = innerHeight, cx = full ? W / 2 : x0;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     const ov = document.createElement('div');
     ov.setAttribute('aria-hidden', 'true');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:auto;isolation:isolate';
-    const STAG = 14; const DUR = 300; const LAG = 70;
-    let left = 0;
-    const strips = raw.map((w, i) => {
-      const width = (w / sum) * 100;
-      const order = fromLeft ? i : n - 1 - i;
-      const dir = i % 2 ? 1 : -1; // odd strips rise from below, even ones fall from above
-      const col = pal[i % pal.length];
-      const box = `position:absolute;top:0;bottom:0;left:${left}%;width:calc(${width}% + 1px);display:block;will-change:transform;`;
-      left += width;
-      const rib = document.createElement('i');
-      rib.style.cssText = box + `background:linear-gradient(90deg, color-mix(in srgb, ${col} 55%, #000) 0%, ${col} 30%, color-mix(in srgb, ${col} 70%, #fff) 50%, ${col} 70%, color-mix(in srgb, ${col} 55%, #000) 100%);transform:translateY(${dir * 101}%)`;
-      const cov = document.createElement('i');
-      cov.style.cssText = box + `background:${cover};transform:translateY(${dir * 101}%)`;
-      ov.append(rib, cov);
-      return { rib, cov, order, dir };
-    });
-    const logo = document.createElement('img');
-    logo.src = light ? 'icons/aastra-logo-nav-light-end.webp' : 'icons/aastra-logo-nav-end.webp';
-    logo.alt = '';
-    logo.style.cssText = `position:absolute;left:50%;top:50%;width:min(520px,72vw);height:auto;aspect-ratio:840/150;transform:translate(-50%,-50%);opacity:0;mix-blend-mode:${light ? 'multiply' : 'screen'};pointer-events:none`;
-    ov.append(logo);
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:auto;isolation:isolate;background:#000;opacity:0';
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    ov.append(cv);
+    let vid = null;
+    if (full) {
+      vid = document.createElement('video');
+      vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
+      vid.src = 'icons/aastra-logo-nav.mp4?v=2'; vid.poster = 'icons/aastra-logo-nav-start.webp';
+      vid.style.cssText = 'position:absolute;left:50%;top:50%;width:min(620px,80vw);height:auto;aspect-ratio:840/150;transform:translate(-50%,-50%);opacity:0;mix-blend-mode:screen;background:#000';
+      ov.append(vid);
+    }
     document.body.append(ov);
-    const ease = 'cubic-bezier(.7,0,.2,1)';
-    const ins = strips.map(({ rib, cov, order, dir }) => {
-      rib.animate([{ transform: `translateY(${dir * 101}%)` }, { transform: 'translateY(0)' }], { duration: DUR, delay: order * STAG, easing: ease, fill: 'forwards' });
-      return cov.animate([{ transform: `translateY(${dir * 101}%)` }, { transform: 'translateY(0)' }], { duration: DUR, delay: order * STAG + LAG, easing: ease, fill: 'forwards' });
-    });
-    const coverTime = (n - 1) * STAG + LAG + DUR;
-    logo.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 320, delay: coverTime - 200, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' });
-    let went = false;
-    const safety = setTimeout(() => { if (!went) { went = true; go(); } done(); }, 5000); // never leaves the visitor stuck behind the curtain
-    Promise.all(ins.map((a) => a.finished)).then(() => {
+    const ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+    // the streaks: fixed per run so they drift, not jump
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const streaks = Array.from({ length: W < 700 ? 38 : 64 }, () => ({
+      x: rnd(), w: 1.5 + rnd() ** 4 * (W < 700 ? 34 : 56), c: pal[Math.floor(rnd() * pal.length)], a: 0.22 + rnd() * 0.6, f: rnd() * 6.28, v: (rnd() - 0.5) * 0.06, hot: rnd() < 0.18,
+    }));
+    const beam = (x, w, h, a, col, hot = true) => { // one glowing vertical bar, centred on x, h = share of the screen height
+      if (w <= 0 || a <= 0) return;
+      const y = (H - H * h) / 2;
+      const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, col); g.addColorStop(0.5, hot ? '#FFFFFF' : col); g.addColorStop(0.7, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(x - w / 2, y, w, H * h);
+    };
+    const E = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3); // ease out
+    const EI = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t); // ease in
+    const seg = (t, a, b) => (t - a) / (b - a);
+    // the timeline in ms; SHORT starts straight at the burst
+    const T = full ? { burst: 2300, spread: 2700, fold: 3400, one: 3900, logo: 3900, end: 5300 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
+    let t0 = 0, went = false, lifting = false, stop = false;
+    const draw = (now) => {
+      if (stop) return;
+      if (!t0) t0 = now;
+      const t = now - t0;
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      if (full && t < T.burst) {
+        // grow (0-0.7 s), hold with a soft pulse, then push in: wider and full height (1.7-2.3 s)
+        const grow = E(seg(t, 0, 700)), push = EI(seg(t, 1700, T.burst));
+        const pulse = 0.85 + 0.15 * Math.sin(t / 120);
+        beam(cx, 22 + push * 150, 0.05 + grow * 0.4 + push * 0.55, 0.95 * pulse, pal[0]);
+        beam(cx, 80 + push * 300, 0.05 + grow * 0.4 + push * 0.55, 0.22 * pulse, pal[0], false);
+      } else if (t < T.one) {
+        const open = E(seg(t, T.burst, T.spread)); // streaks fly out from the beam
+        const fold = EI(seg(t, T.fold, T.one)); // and fold back into one
+        const spread = open * (1 - fold);
+        streaks.forEach((s, k) => {
+          const home = (s.x + s.v * (t / 1000)) * W;
+          const x = cx + (home - cx) * spread;
+          const flick = 0.75 + 0.25 * Math.sin(t / 90 + s.f);
+          beam(x, s.w * (0.4 + 0.6 * spread), 1, s.a * flick * (0.35 + 0.65 * spread) * (1 - fold * 0.9), s.c, s.hot);
+        });
+        beam(cx, 30 + 200 * (1 - spread), 1, 0.9 * (1 - open * 0.8) + fold * 0.8, pal[0]);
+      } else {
+        const fade = E(seg(t, T.one, T.one + 600)); // the last beam thins out as the logo comes in
+        beam(cx, 40 * (1 - fade), 1, 1 - fade, pal[0]);
+      }
+      if (t >= T.end && !lifting) { lifting = true; waitReady(); }
+      requestAnimationFrame(draw);
+    };
+    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: full ? 260 : 140, easing: 'ease-out', fill: 'forwards' }).finished.then(() => {
       if (went) return;
-      went = true;
-      const t0 = performance.now();
-      go();
-      const wait = () => {
-        const loading = view.childElementCount === 1 && view.firstElementChild.classList.contains('loading');
-        const ready = !loading && view.dataset.route === location.hash.replace(/^#\/?/, '');
-        if ((ready && performance.now() - t0 > 160) || performance.now() - t0 > 1600) lift(); else requestAnimationFrame(wait);
-      };
-      requestAnimationFrame(wait);
+      went = true; tGo = performance.now(); go(); // the page changes behind the black
     });
+    let tGo = 0;
+    if (vid) setTimeout(() => { if (stop) return; vid.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.06)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 500, easing: 'cubic-bezier(.16,.9,.2,1)', fill: 'forwards' }); vid.play().catch(() => {}); }, T.logo);
+    requestAnimationFrame(draw);
+    const safety = setTimeout(() => { if (!went) { went = true; go(); } done(); }, full ? 9000 : 4000); // never leaves the visitor stuck
+    function waitReady() {
+      const f = () => {
+        const loading = view.childElementCount === 1 && view.firstElementChild.classList.contains('loading');
+        const ready = went && !loading && view.dataset.route === location.hash.replace(/^#\/?/, '');
+        if (ready || performance.now() - tGo > 2500) lift(); else requestAnimationFrame(f);
+      };
+      f();
+    }
     function lift() {
-      logo.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.08)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
       covering = false;
       if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
-      const mid = (n - 1) / 2;
-      const outs = strips.map(({ rib, cov, order, dir }, i) => {
-        const k = Math.abs(i - mid); // the strips open from the middle outward
-        cov.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 101}%)` }], { duration: DUR, delay: 60 + k * STAG, easing: ease, fill: 'forwards' });
-        return rib.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 101}%)` }], { duration: DUR, delay: 60 + k * STAG + LAG, easing: ease, fill: 'forwards' });
-      });
-      Promise.all(outs.map((a) => a.finished)).then(done);
+      if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.12)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 420 : 220, delay: full ? 120 : 0, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
     }
-    function done() { clearTimeout(safety); covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
+    function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
   }
 
   // finds the parts inside a freshly drawn piece of page; what is on screen moves now, the rest when first scrolled to
