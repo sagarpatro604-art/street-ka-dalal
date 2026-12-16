@@ -124,8 +124,8 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     const EI = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t); // ease in
     const seg = (t, a, b) => (t - a) / (b - a);
     // the timeline in ms; SHORT starts straight at the burst. FULL is about 3.5 s: the logo comes in as the streaks fold, the arrow is shot
-    // about 0.38 s later, the whole logo stays readable for about a second, then the page fades in (Sagar 16-Dec: 'let people read the logo for a sec')
-    const T = full ? { burst: 750, spread: 950, fold: 1150, one: 1350, logo: 1200, end: 2950 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
+    // about 0.38 s later, the whole logo stays readable for about half a second, then the page fades in (Sagar 16-Dec: 'let people read the logo for a sec', then 0.45 s sooner)
+    const T = full ? { burst: 750, spread: 950, fold: 1150, one: 1350, logo: 1200, end: 2500 } : { burst: 0, spread: 250, fold: 420, one: 720, logo: 720, end: 820 };
     let t0 = 0, went = false, lifting = false, stop = false;
     const draw = (now) => {
       if (stop) return;
