@@ -655,13 +655,15 @@ export async function viewCompare(helpers, a, b) {
   a = String(a || '').toUpperCase(); b = String(b || '').toUpperCase();
   const pick = (id, v, ph) => `<div class="tw-find cmp-find"><input id="${id}" type="search" autocomplete="off" spellcheck="false" value="${H.esc(v)}" placeholder="${ph}" aria-label="${ph}"><div class="tw-ac" id="${id}Ac" hidden></div></div>`;
   H.after(() => {
-    const go = (which) => (s) => { const x = which === 'a' ? [s, b] : [a, s]; location.hash = `#/compare/${x.map((y) => encodeURIComponent(y || '')).join('/')}`; };
+    const go = (which) => (s) => { const x = which === 'a' ? [s, b] : [a, s]; window.go(`#/compare/${x.map((y) => encodeURIComponent(y || '')).join('/')}`); };
     D = D2;
     findBox($('#cmpA'), $('#cmpAAc'), go('a'));
     findBox($('#cmpB'), $('#cmpBAc'), go('b'));
     if (info[a] && info[b]) tvWidget('cmpChart', a, 'D', b);
   });
   const both = info[a] && info[b];
+  // the shared loader stopped carrying the fund file on 21-Nov (d8c402258), which broke Compare; it loads it itself now
+  if (!D2.mf) D2.mf = await H.hist('mf/stocks').catch(() => ({}));
   const mf = D2.mf.stocks || {};
   const rowsDef = [
     ['Price', (d) => `Rs ${H.num(d.p, 2)}`],

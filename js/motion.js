@@ -40,9 +40,9 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
 
   new MutationObserver((muts) => {
     if (RM.matches || document.hidden) return;
-    if (view.querySelector('#lx')) { lastRoute = location.hash; return; } // the landing page has its own motion
+    if (view.querySelector('#lx')) { lastRoute = navHash(); return; } // the landing page has its own motion
     if (view.childElementCount === 1 && view.firstElementChild.classList.contains('loading')) return; // the dots while a page loads
-    const route = location.hash || '#/';
+    const route = navHash() || '#/';
     if (route !== lastRoute) {
       if (covering) { pendingOpen = true; return; } // the ribbon curtain is down: the page's own motion starts when it lifts
       openPage(route, true);
@@ -75,7 +75,7 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     if (letThrough.has(el)) { letThrough.delete(el); return; } // our own replayed click: let it navigate (checked first, so a stale pass is never left behind)
     if (RM.matches || covering || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const href = el.getAttribute('href');
-    const here = location.hash.replace(/^#\/?/, '');
+    const here = navHash().replace(/^#\/?/, '');
     if (href && href.replace(/^#\/?/, '') === here) return; // already on that page
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -257,18 +257,18 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     function waitReady() {
       const f = () => {
         const loading = view.childElementCount === 1 && view.firstElementChild.classList.contains('loading');
-        const ready = went && !loading && view.dataset.route === location.hash.replace(/^#\/?/, '');
+        const ready = went && !loading && view.dataset.route === navHash().replace(/^#\/?/, '');
         if (ready || performance.now() - tGo > 2500) lift(); else requestAnimationFrame(f);
       };
       f();
     }
     function lift() {
       covering = false;
-      if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); }
+      if (pendingOpen) { pendingOpen = false; openPage(navHash() || '#/', false); }
       if (vid) vid.animate([{ opacity: 1, transform: 'translate(-50%,-87.5%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-87.5%) scale(1.12)' }], { duration: 480, easing: 'ease-in-out', fill: 'forwards' });
       ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: full ? 520 : 220, delay: 0, easing: 'ease-in-out', fill: 'forwards' }).finished.then(done);
     }
-    function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(location.hash || '#/', false); } }
+    function done() { clearTimeout(safety); stop = true; covering = false; if (!ov.isConnected) return; ov.remove(); if (pendingOpen) { pendingOpen = false; openPage(navHash() || '#/', false); } }
   }
 
   // finds the parts inside a freshly drawn piece of page; what is on screen moves now, the rest when first scrolled to

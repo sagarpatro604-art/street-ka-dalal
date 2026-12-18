@@ -123,7 +123,7 @@ function openSym(s) {
   s = String(s || '').toUpperCase();
   if (!s) return;
   sym = s; S.last = s; save();
-  history.replaceState(null, '', `#/chart/${encodeURIComponent(s)}`);
+  history.replaceState(null, '', `/chart/${encodeURIComponent(s)}`);
   document.getElementById('view').dataset.route = `chart/${s}`;
   document.title = `${s} · Aastra Chart`;
   chart();

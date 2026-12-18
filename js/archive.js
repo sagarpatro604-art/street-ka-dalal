@@ -137,9 +137,9 @@ function wire() {
   document.querySelectorAll('[data-armode]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st.mode = a.dataset.armode; rerender(); }; });
   document.querySelectorAll('[data-ark]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st[a.dataset.ark] = a.dataset.arv; st.show = 200; rerender(); }; });
   document.querySelectorAll('[data-armore]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st.show += 200; rerender(); }; });
-  document.querySelectorAll('[data-arq]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st.q = a.dataset.arq; st.show = 200; if (location.hash === '#/archive/calls') rerender(); else location.hash = '#/archive/calls'; H.after(() => document.querySelector('.ar-q')?.scrollIntoView({ block: 'center' })); }; });
+  document.querySelectorAll('[data-arq]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st.q = a.dataset.arq; st.show = 200; if (navHash() === '#/archive/calls') rerender(); else go('#/archive/calls'); H.after(() => document.querySelector('.ar-q')?.scrollIntoView({ block: 'center' })); }; });
   const q = document.querySelector('.ar-q');
-  if (q) q.onkeydown = (e) => { if (e.key === 'Enter') { st.q = q.value; st.show = 200; if (location.hash.split('/').length > 3) location.hash = '#/archive/calls'; else rerender(); } };
+  if (q) q.onkeydown = (e) => { if (e.key === 'Enter') { st.q = q.value; st.show = 200; if (navHash().split('/').length > 3) go('#/archive/calls'); else rerender(); } };
 }
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 

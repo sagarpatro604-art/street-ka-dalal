@@ -37,7 +37,7 @@ export async function viewResPlus(helpers, route) {
   return lists(st, sec === 'list' ? a : '');
 }
 const qSel = (list, cur, base) => `<select class="rp-q" data-base="${base}">${list.map((s) => `<option value="${s.q}" ${s.q === cur ? 'selected' : ''}>${H.esc(s.label)}</option>`).join('')}</select>`;
-const wireQ = () => H.after(() => document.querySelectorAll('select.rp-q').forEach((el) => { el.onchange = () => { location.hash = el.dataset.base.replace('{q}', el.value); }; }));
+const wireQ = () => H.after(() => document.querySelectorAll('select.rp-q').forEach((el) => { el.onchange = () => { go(el.dataset.base.replace('{q}', el.value)); }; }));
 
 /* ---------------- reactions ---------------- */
 async function lists(st, id) {

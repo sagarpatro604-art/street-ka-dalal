@@ -1774,8 +1774,8 @@ function subTabs(r) {
   return tabs.map(([k, l]) => `<a href="#/${k}" class="${k === on ? 'on' : ''}">${l}</a>`).join('');
 }
 const NAV = NAV_G.filter(([r]) => r !== '#');
-const route = () => location.hash.replace(/^#\/?/, '');
-const VIEWS = { '': () => T.viewTerminal(termHelp()), reels: () => { location.href = '/reels/'; return ''; }, heatmap: () => T.viewHeatmap(termHelp()), discover: () => DC.viewDiscover(termHelp(), ''), rrg: () => { location.replace('#/sectors/rrg'); return ''; }, portfolio: () => DC.viewPortfolio(termHelp()), premarket: viewPremarket, market: viewMarket, screeners: () => T.viewTerminal(termHelp(), 'scan'), sectors: () => (route().split('/')[1] === 'rrg' ? viewGroupsRRG() : T.viewTerminal(termHelp(), 'groups')), funds: viewFunds, equity: viewEquity, stocks: () => { ui.eq.tab = 'companies'; return viewEquity(); }, results: viewResults, about: () => { after.push(() => LP.wireLanding()); return LP.landingHtml({ member: true, logo: LOGO, ic, google: GOOGLE }); }, resplus: () => RP.viewResPlus(termHelp(), route()), archive: () => AR.viewArchive(termHelp(), route()), news: viewNews, insights: viewInsights, admin: viewAdmin, research: viewResearch, library: viewLibrary };
+const route = () => navHash().replace(/^#\/?/, '');
+const VIEWS = { '': () => T.viewTerminal(termHelp()), reels: () => { location.href = '/reels/'; return ''; }, heatmap: () => T.viewHeatmap(termHelp()), discover: () => DC.viewDiscover(termHelp(), ''), rrg: () => { go('#/sectors/rrg', true); return ''; }, portfolio: () => DC.viewPortfolio(termHelp()), premarket: viewPremarket, market: viewMarket, screeners: () => T.viewTerminal(termHelp(), 'scan'), sectors: () => (route().split('/')[1] === 'rrg' ? viewGroupsRRG() : T.viewTerminal(termHelp(), 'groups')), funds: viewFunds, equity: viewEquity, stocks: () => { ui.eq.tab = 'companies'; return viewEquity(); }, results: viewResults, about: () => { after.push(() => LP.wireLanding()); return LP.landingHtml({ member: true, logo: LOGO, ic, google: GOOGLE }); }, resplus: () => RP.viewResPlus(termHelp(), route()), archive: () => AR.viewArchive(termHelp(), route()), news: viewNews, insights: viewInsights, admin: viewAdmin, research: viewResearch, library: viewLibrary };
 
 function shell() {
   const u = A.state.user;
@@ -1822,7 +1822,7 @@ async function render() {
   if (early === 'guest' && !A.state.user) { view.dataset.route = ''; return; }
   if (early === 'member' && A.state.user) {
     const r1 = route();
-    if (r1 === '' && !entered()) { view.dataset.early = 'member'; location.replace('#/about'); return; }
+    if (r1 === '' && !entered()) { view.dataset.early = 'member'; go('#/about', true); return; }
     if (r1 === 'about') { view.dataset.route = 'about'; document.querySelectorAll('#topnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === 'about')); document.title = `About us · ${SITE.name}`; return; }
   }
   LP.closeLanding();
@@ -1830,7 +1830,7 @@ async function render() {
   const r = route();
   // every new visit opens on the landing page first (Sagar 2026-11-21); 'Open the terminal' or any deep link lets the member in
   if (r !== '' && r !== 'about') entered(true);
-  else if (r === '' && !entered()) { location.replace('#/about'); return; }
+  else if (r === '' && !entered()) { go('#/about', true); return; }
   if (r !== 'about') paintBrand(true);
   const top = r.split('/')[0];
   if (top !== 'chart') CM.leave();
@@ -1912,23 +1912,23 @@ const ACTS = {
   premActive: async (el) => { const d = await premAdmin({ action: 'active', code: el.dataset.v, active: el.dataset.on === '1' }); toast(d.ok ? 'Saved' : d.error || 'Could not save'); render(); },
   premCopy: async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copied ' + el.dataset.v); } catch { prompt('Copy this code', el.dataset.v); } },
   navTog: () => { const on = !document.body.classList.contains('nav-mini'); try { localStorage.setItem('skd.navmini', on ? '1' : '0'); } catch {} document.body.classList.toggle('nav-mini', on); window.dispatchEvent(new Event('resize')); },
-  dcSet: (el) => { const k = el.dataset.k, v = el.dataset.v ?? ''; DC.dSet(k, /\.(mine|broad)$/.test(k) ? v === '1' : /\.n$/.test(k) ? Number(v) : v); const href = el.getAttribute('href'); if (href && href !== location.hash) location.hash = href; else render(); },
+  dcSet: (el) => { const k = el.dataset.k, v = el.dataset.v ?? ''; DC.dSet(k, /\.(mine|broad)$/.test(k) ? v === '1' : /\.n$/.test(k) ? Number(v) : v); const href = el.getAttribute('href'); if (href && href !== navHash()) go(href); else render(); },
   dcCall: async (el) => { el.disabled = true; try { if (await DC.call(el.dataset.fn, el)) await render(); } finally { el.disabled = false; } },
-  enterTerminal: (el) => { entered(true); const v = el.dataset.v || ''; if (route() === v) render(); else location.hash = '#/' + v; },
+  enterTerminal: (el) => { entered(true); const v = el.dataset.v || ''; if (route() === v) render(); else go('#/' + v); },
   hmPer: (el) => { T.hmSet('per', el.dataset.v); render(); },
   hmMin: (el) => { T.hmSet('min', el.dataset.v); render(); },
-  hmOpen: (el) => { T.pickStock(el.dataset.v); if (route() === '') render(); else location.hash = '#/'; },
+  hmOpen: (el) => { T.pickStock(el.dataset.v); if (route() === '') render(); else go('#/'); },
   wlStar: async (el) => { await T.wlLoad(); const on = T.wlToggle(el.dataset.v, 0); el.classList.toggle('on', on); el.innerHTML = `${T.STAR(on)} ${on ? 'In my lists' : 'Add to list'}`; },
   libTab: (el) => { LB.libSetTab(el.dataset.v); render(); },
   libDone: (el) => LB.libToggleDone(el),
   signIn: async () => { entered(true); try { await A.signIn(); } catch (e) { A.state.error = e.message; render(); } },
-  signOut: async () => { await A.signOut(); location.hash = '#/'; },
+  signOut: async () => { await A.signOut(); go('#/'); },
   menu: () => { const m = $('#menu'); m.hidden = !m.hidden; },
   copyLink: async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Link copied, paste it in Chrome or Safari'); } catch { toast(location.href.split('#')[0]); } },
   sort: (el) => { const k = el.dataset.t; const cur = ui.sort[k]; ui.sort[k] = { k: el.dataset.k, dir: cur?.k === el.dataset.k ? -cur.dir : -1 }; render(); },
-  openList: (el) => { location.hash = T.pickList(el.dataset.v); },
+  openList: (el) => { go(T.pickList(el.dataset.v)); },
   mrRange: (el) => { SC.setMrRange(el.dataset.v); document.querySelectorAll('#intCard [data-act=mrRange]').forEach((b) => b.classList.toggle('on', b.dataset.v === el.dataset.v)); SC.drawInternals(); },
-  pickIdx: (el) => { ui.mkt.idx = el.dataset.v; if (ui.mkt.cmp === ui.mkt.idx) ui.mkt.cmp = ''; if (route().split('/')[0] !== 'market') { location.hash = '#/market'; return; } render().then(() => $('#idxCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
+  pickIdx: (el) => { ui.mkt.idx = el.dataset.v; if (ui.mkt.cmp === ui.mkt.idx) ui.mkt.cmp = ''; if (route().split('/')[0] !== 'market') { go('#/market'); return; } render().then(() => $('#idxCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
   pmStory: (el) => { ui.pm.story = el.dataset.v; render(); },
   pmSent: (el) => { ui.pm.sent = el.dataset.v; ui.pm.more = false; render(); },
   pmMore: () => { ui.pm.more = true; render(); },
@@ -1937,7 +1937,7 @@ const ACTS = {
   mfGrp: (el) => { ui.mf.grp = el.dataset.v; ui.mf.sel = null; render(); },
   mfSel: (el) => { ui.mf.sel = el.dataset.v; render(); },
   regEv: (el) => { ui.admin.regEv = el.dataset.v; render(); },
-  resTab: (el) => { ui.res.tab = el.dataset.v; ui.res.group = ''; if (route().split('/')[0] !== 'results') { location.hash = '#/results'; return; } render(); },
+  resTab: (el) => { ui.res.tab = el.dataset.v; ui.res.group = ''; if (route().split('/')[0] !== 'results') { go('#/results'); return; } render(); },
   resWhen: (el) => { ui.res.when = el.dataset.v; render(); },
   resConf: (el) => { ui.res.conf = el.dataset.v; render(); },
   resSeason: (el) => { ui.res.season = el.dataset.v; render(); },
@@ -1949,12 +1949,12 @@ const ACTS = {
     if (!v) return;
     const opts = [...document.querySelectorAll('#resCoList option')];
     const hit = opts.find((o) => o.value.toUpperCase() === v.toUpperCase()) || opts.find((o) => o.textContent.toLowerCase().includes(v.toLowerCase()));
-    if (hit) location.hash = `#/results/co/${encodeURIComponent(hit.value)}`; else toast('No company found with that name');
+    if (hit) go(`#/results/co/${encodeURIComponent(hit.value)}`); else toast('No company found with that name');
   },
   resMore: () => { ui.res.n += 30; render(); },
   newsTag: (el) => { ui.news.sym = el.dataset.v; ui.news.limit = 60; render(); window.scrollTo(0, 0); },
   unlockPremium: () => toast('Premium is coming soon, you will be the first to know!'),
-  eqTab: (el) => { ui.eq.tab = el.dataset.v; if (route().split('/')[0] !== 'equity') { location.hash = '#/equity'; return; } render(); },
+  eqTab: (el) => { ui.eq.tab = el.dataset.v; if (route().split('/')[0] !== 'equity') { go('#/equity'); return; } render(); },
   eqReset: () => { ui.eq.f = { sector: 'all', mc: 0, pe: 0, roe: 0, rg: 0, pg: 0, pr: 0, r1y: 0, above200: false }; render(); },
   clMore: () => { ui.admin.cln += 60; render(); },
   stkMore: () => { ui.stk.limit += 200; render(); },
@@ -1989,7 +1989,7 @@ const ACTS = {
       const id = await A.savePost({ ...p, status: el.dataset.v });
       ui.edit = null;
       toast(el.dataset.v === 'published' ? 'Published, members can read it now' : 'Draft saved');
-      if (el.dataset.v === 'published') location.hash = `#/post/${id}`; else render();
+      if (el.dataset.v === 'published') go(`#/post/${id}`); else render();
     } catch (e) { toast('Could not save: ' + e.message); }
   },
   deletePost: async () => { if (!confirm('Delete this post for good?')) return; await A.deletePost(ui.edit.id); ui.edit = null; toast('Deleted'); render(); },
@@ -2102,4 +2102,4 @@ A.onChange(render);
 render();
 A.init();
 // usage tracking for Admin > Analytics (js/track.js; live site only, the admin's own use is not counted)
-startTracking({ section: () => (A.state.user ? sectionOf(location.hash) : 'landing'), token: () => A.idToken() });
+startTracking({ section: () => (A.state.user ? sectionOf(navHash()) : 'landing'), token: () => A.idToken() });

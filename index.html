@@ -2,6 +2,43 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
+  <base href="/">
+  <script>/* Clean links (Sagar 18-Dec-2026: "why links are not clean"): pages are /about, /news, /stock/X instead of /#/about.
+  Old #/ links still open and are rewritten; junk such as ?fresh= or utm_ tags is dropped from the address bar.
+  The app keeps its old route strings ('#/about'): read the current one with navHash(), move with go(h[, replace]). */
+  (function () {
+    var L = location, JUNK = /^(fresh|utm_.*|fbclid|gclid|igsh|igshid|si|mc_cid|mc_eid)$/i;
+    var clean = function (p, h) {
+      p = p.replace(/\/index\.html$/, '/');
+      if (/^#\//.test(h)) { p = '/' + h.slice(2); h = ''; }
+      var keep = [];
+      new URLSearchParams(L.search).forEach(function (v, k) { if (!JUNK.test(k)) keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
+      return p + (keep.length ? '?' + keep.join('&') : '') + h;
+    };
+    var fix = function () { var c = clean(L.pathname, L.hash); if (c !== L.pathname + L.search + L.hash) history.replaceState(history.state, '', c); };
+    fix();
+    var fire = function () { dispatchEvent(new HashChangeEvent('hashchange')); };
+    window.navHash = function () { return '#/' + L.pathname.replace(/^\/+/, ''); };
+    window.go = function (h, replace) {
+      var p = '/' + String(h || '').replace(/^#?\/?/, '');
+      if (p === L.pathname && !L.search) return;
+      history[replace ? 'replaceState' : 'pushState'](null, '', p);
+      fire();
+    };
+    addEventListener('popstate', fire);
+    // something still set an old-style #/ address: turn it into a path before the app reads it
+    addEventListener('hashchange', function (e) { if (e.isTrusted && /^#\//.test(L.hash)) fix(); });
+    // links written as href="#/x": move inside the app (window phase, so the app's own click handlers run first)
+    addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || (a.target && a.target !== '_self')) return;
+      var href = a.getAttribute('href');
+      e.preventDefault();
+      if (/^#\//.test(href)) go(href);
+    });
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AASTRA FinAi: free stock market research for Indian investors</title>
   <meta name="description" content="Free market research for Indian investors: stock screeners, quarterly results and what the price did after, sector rotation, mutual fund flows, pre-market and an AI buddy. Built on NSE data, explained in plain words. Join our 500+ member community.">

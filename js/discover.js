@@ -40,8 +40,8 @@ const builtNote = (d) => (d?.built ? `<span class="k-pill plain" title="When thi
 export async function viewDiscover(helpers, sec) {
   H = helpers;
   sec = sec || '';
-  if (sec === 'rrg') { location.replace('#/sectors/rrg'); return ''; }
-  if (sec === 'xray') { location.replace('#/portfolio'); return ''; }
+  if (sec === 'rrg') { go('#/sectors/rrg', true); return ''; }
+  if (sec === 'xray') { go('#/portfolio', true); return ''; }
   [PREM] = await Promise.all([H.premium(), H.wlLoad()]);
   if (!PREM.active) return locked(sec);
   if (sec === 'triggers') return triggers();
