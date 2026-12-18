@@ -4,13 +4,14 @@ import { mountDalal, setDalalContext, openDalal } from './dalal.js';
 import * as CH from './charts.js';
 import * as RS from './research.js';
 import * as LB from './library.js';
-import * as T from './terminal.js?v=20261216d';
+import * as T from './terminal.js?v=20261218c';
 import * as SC from './scan.js';
 import * as DC from './discover.js';
 import * as RP from './resplus.js';
 import * as AR from './archive.js';
 import * as NR from './newsroom.js?v=20261218a';
 import * as LP from './landing.js';
+import * as PC from './prochart.js';
 import * as AN from './analytics.js';
 import { startTracking, sectionOf } from './track.js';
 
@@ -594,7 +595,7 @@ async function viewStock(sym, embed = false) {
   return `${embed ? '' : `<p class="crumb"><a href="#/equity">Research: all companies</a> &middot; <a href="#/" data-act="hmOpen" data-v="${esc(sym)}">Open in Stock watch</a></p>
   ${pageHead(esc(x.sec || 'NSE'), `${esc(x.n || sym)}`, `<span class="mood">${esc(sym)}</span>`)}
   <p class="asof">${T.fresh(one.asOf)} Price as of close of <b>${fDay(one.asOf)}</b></p>
-  <div class="ext-big"><button class="btn sm tw-star${wlOn ? ' on' : ''}" data-act="wlStar" data-v="${esc(sym)}">${T.STAR(wlOn)} ${wlOn ? 'In my lists' : 'Add to list'}</button><a class="btn sm" href="#/compare/${encodeURIComponent(sym)}">Compare</a><a class="btn sm" href="${screenerUrl(sym)}" target="_blank" rel="noopener">Screener.in</a><a class="btn sm" href="${tvUrl(sym)}" target="_blank" rel="noopener">TradingView chart</a></div>`}
+  <div class="ext-big"><button class="btn sm tw-star${wlOn ? ' on' : ''}" data-act="wlStar" data-v="${esc(sym)}">${T.STAR(wlOn)} ${wlOn ? 'In my lists' : 'Add to list'}</button><a class="btn sm" href="#/chart/${encodeURIComponent(sym)}">Chart</a><a class="btn sm" href="#/compare/${encodeURIComponent(sym)}">Compare</a><a class="btn sm" href="${screenerUrl(sym)}" target="_blank" rel="noopener">Screener.in</a><a class="btn sm" href="${tvUrl(sym)}" target="_blank" rel="noopener">TradingView chart</a></div>`}
   <div class="grid2">
     <section class="card">
       ${embed ? '<h2>Price and trend</h2>' : `<div class="stk-price"><b>₹${num(d.p, 2)}</b><span class="${tone(r[0])}">${pct(r[0], 2)} today</span></div>`}
@@ -1316,6 +1317,14 @@ async function viewHeadlines() {
 // NSE's own AI summary of a filing + its audio read-out (NSE adds them from 17-Nov-2026; SectorScope passes them as ns / voice)
 const nseSum = (r) => r.ns ? `<div class="filing-ns"><span class="lbl">Summary by NSE</span><p>${esc(r.ns)}</p>${r.voice ? `<a class="link" href="${esc(r.voice)}" target="_blank" rel="noopener">${ic('play', 14)} Listen (NSE audio)</a>` : ''}</div>` : '';
 
+// #/chart/SYM: the Aastra chart (TradingView-style, prochart.js) on a page of its own, or TradingView's chart if picked
+function viewChart(sym) {
+  sym = String(sym || 'RELIANCE').toUpperCase();
+  after.push(() => { const el = document.getElementById('pcPage'); if (el) PC.show(el, sym, { full: true }); });
+  return `<div class="pc-page" id="pcPage"></div>
+  <p class="sub legend">NSE daily prices (open, high, low, close, volume) after each session; weekly and monthly are made from them. Indicators are worked out from the same prices. The TradingView option is TradingView's own chart of the BSE listing, which updates by itself. <a href="#/stock/${encodeURIComponent(sym)}">${esc(sym)} details</a>. Facts, not advice.</p>`;
+}
+
 async function viewNews() {
   if (ui.news.view !== 'filings') return NR.viewNewsroom(termHelp(), newsfeed); // newsroom page (18-Dec-2026); old viewHeadlines kept below
   const d = await filingsData();
@@ -1832,7 +1841,7 @@ async function render() {
   const keep = view.dataset.route === r ? window.scrollY : 0;
   if (view.dataset.route !== r) view.innerHTML = '<div class="loading"><span class="dots"><i></i><i></i><i></i></span></div>';
   try {
-    const html = top === 'library' && r.split('/')[1] ? await LB.libraryReader(lbHelp(), decodeURIComponent(r.split('/')[1])) : top === 'research' && r.split('/')[1] ? await viewResearchItem(r.split('/')[1]) : top === 'post' ? await viewPost(r.split('/')[1]) : top === 'discover' ? await DC.viewDiscover(termHelp(), r.split('/')[1] || '') : top === 'compare' ? await T.viewCompare(termHelp(), decodeURIComponent(r.split('/')[1] || ''), decodeURIComponent(r.split('/')[2] || '')) : top === 'stock' ? await viewStock(r.split('/')[1]) : top === 'results' && r.split('/')[1] === 'co' ? await viewResCo(r.split('/')[2]) : top === 'resplus' ? await RP.viewResPlus(termHelp(), r) : await (VIEWS[top] || viewMarket)();
+    const html = top === 'library' && r.split('/')[1] ? await LB.libraryReader(lbHelp(), decodeURIComponent(r.split('/')[1])) : top === 'research' && r.split('/')[1] ? await viewResearchItem(r.split('/')[1]) : top === 'post' ? await viewPost(r.split('/')[1]) : top === 'discover' ? await DC.viewDiscover(termHelp(), r.split('/')[1] || '') : top === 'compare' ? await T.viewCompare(termHelp(), decodeURIComponent(r.split('/')[1] || ''), decodeURIComponent(r.split('/')[2] || '')) : top === 'stock' ? await viewStock(r.split('/')[1]) : top === 'chart' ? viewChart(decodeURIComponent(r.split('/')[1] || '')) : top === 'results' && r.split('/')[1] === 'co' ? await viewResCo(r.split('/')[2]) : top === 'resplus' ? await RP.viewResPlus(termHelp(), r) : await (VIEWS[top] || viewMarket)();
     if (seq !== renderSeq) return;
     CH.disposeCharts();
     view.innerHTML = html;
@@ -1843,7 +1852,7 @@ async function render() {
     if (seq !== renderSeq) return;
     view.innerHTML = `<div class="empty card">Couldn't load this page: ${esc(e.message)}</div>`;
   }
-  const label = (NAV.find(([k]) => k === (top === 'resplus' ? 'results' : top)) || [, top === 'admin' ? 'Admin' : top === 'post' ? 'Insight' : top === 'stock' ? decodeURIComponent(r.split('/')[1] || 'Stock') : top === 'stocks' ? 'Research' : top === 'compare' ? 'Compare' : 'Market'])[1];
+  const label = (NAV.find(([k]) => k === (top === 'resplus' ? 'results' : top)) || [, top === 'admin' ? 'Admin' : top === 'post' ? 'Insight' : top === 'stock' ? decodeURIComponent(r.split('/')[1] || 'Stock') : top === 'stocks' ? 'Research' : top === 'compare' ? 'Compare' : top === 'chart' ? `Chart ${decodeURIComponent(r.split('/')[1] || '')}` : 'Market'])[1];
   document.title = `${label} · ${SITE.name}`;
 }
 
