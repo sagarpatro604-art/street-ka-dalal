@@ -36,9 +36,10 @@ function dayName(iso) {
 }
 const when = (iso) => (dayKey(iso) === dayKey(new Date().toISOString()) ? fT(iso) : `${new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}, ${fT(iso)}`);
 
+const qWords = () => st.q.trim().split(/\s+/).filter(Boolean).map((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'));
 function filtered() {
   // every word typed must start a word in the story ("RBI" finds RBI, not "turbine")
-  const qs = st.q.trim().split(/\s+/).filter(Boolean).map((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'));
+  const qs = qWords();
   return (st.doc?.items || []).filter((i) => (st.cat === 'all' || (i.cats || []).includes(st.cat)) && (st.src === 'all' || i.s === st.src)
     && (!qs.length || qs.every((rx) => rx.test(`${i.t} ${i.d || ''} ${(i.sy || []).join(' ')} ${i.s}`))));
 }
@@ -70,7 +71,11 @@ function body() {
   // lead + top: on Everything the builder's top stories; in a section the most important recent ones there
   let top;
   if (st.cat === 'all' && st.src === 'all' && !st.q && (d.top || []).length) top = d.top.map((n) => d.items[n]).filter(Boolean);
-  else top = [...(recent.length ? recent : rows)].filter((i) => i.imp != null || d.old).sort((a, b) => (b.imp || 0) - (a.imp || 0)).slice(0, 7);
+  else {
+    // while searching, a story with the words in its headline beats one that only mentions them in the summary
+    const inHead = (i) => (qWords().length && qWords().every((rx) => rx.test(i.t)) ? 1 : 0);
+    top = [...(recent.length ? recent : rows)].filter((i) => i.imp != null || d.old).sort((a, b) => inHead(b) - inHead(a) || (b.imp || 0) - (a.imp || 0)).slice(0, 7);
+  }
   if (!top.length) top = rows.slice(0, 5);
   const li = top.findIndex((i) => i.img);
   const L = top.splice(li > 0 && li < 3 ? li : 0, 1)[0];
