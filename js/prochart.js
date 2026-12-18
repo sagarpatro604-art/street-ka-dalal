@@ -15,7 +15,7 @@
 
 import * as LW from '../lib/lwc-5.4.0.mjs';
 import { IND, CATS, heikin, resample } from './prochart_ind.js';
-import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261218e';
+import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261218f';
 
 const CHART_URL = 'https://raw.githubusercontent.com/sagarpatro604-art/street-ka-dalal/charts/c/';
 const KEY = 'aastra_pro_v1', DKEY = 'aastra_draw_v1';
@@ -79,7 +79,7 @@ export async function mount(el, sym, opt = {}) {
 
   el.innerHTML = `<div class="pc ${opt.full ? 'pc-full' : ''}" tabindex="0">
     <div class="pc-top">
-      <span class="pc-sym" title="${esc(f.s || sym)} on NSE">${esc(sym)}</span>
+      ${opt.brand || ''}${symBtn(sym, opt, `${f.s || sym} on NSE`)}
       <span class="pc-sep"></span>
       <span class="pc-tfs">${['D', 'W', 'M'].map((t) => `<button data-tf="${t}" title="${{ D: '1 day', W: '1 week', M: '1 month' }[t]}">${t}</button>`).join('')}</span>
       <span class="pc-sep"></span>
@@ -530,7 +530,8 @@ export async function mount(el, sym, opt = {}) {
     else if (a === 'redo') { if (redo.length) { undo.push(snap()); draws = JSON.parse(redo.pop()); sel = null; commit(); } }
     else if (a === 'shot') shot();
     else if (a === 'set') chartSettings();
-    else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.(); }
+    else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else (opt.fsRoot || root).requestFullscreen?.(); }
+    else if (a === 'sym') opt.onSym?.();
     else if (a === 'clear') clearOpt('draw');
     else if (a === 'tv') opt.onSwitch?.('tv');
   });
@@ -621,8 +622,9 @@ const tvScript = () => TVP || (TVP = new Promise((ok, bad) => { const sc = docum
 export async function mountTV(el, sym, opt = {}) {
   destroy();
   const id = `tvw${Date.now().toString(36)}`;
-  el.innerHTML = `<div class="pc pc-tvwrap ${opt.full ? 'pc-full' : ''}">${opt.onSwitch ? `<div class="pc-top"><span class="pc-sym">${esc(sym)}</span><span class="pc-mut pc-tvnote">TradingView's chart · BSE listing</span><span class="pc-grow"></span><span class="pc-switch" role="group" aria-label="Chart"><button data-pc="aastra">Aastra</button><button class="on">TradingView</button></span></div>` : ''}<div class="pc-tv" id="${id}"></div></div>`;
+  el.innerHTML = `<div class="pc pc-tvwrap ${opt.full ? 'pc-full' : ''}">${opt.onSwitch ? `<div class="pc-top">${opt.brand || ''}${symBtn(sym, opt, 'BSE listing')}<span class="pc-mut pc-tvnote">TradingView's chart · BSE listing</span><span class="pc-grow"></span><span class="pc-switch" role="group" aria-label="Chart"><button data-pc="aastra">Aastra</button><button class="on">TradingView</button></span></div>` : ''}<div class="pc-tv" id="${id}"></div></div>`;
   el.querySelector('[data-pc="aastra"]')?.addEventListener('click', () => opt.onSwitch('aastra'));
+  el.querySelector('[data-pc="sym"]')?.addEventListener('click', () => opt.onSym?.());
   try {
     await tvScript();
     if (!document.getElementById(id)) return;
@@ -638,6 +640,11 @@ export async function mountTV(el, sym, opt = {}) {
   }
 }
 
+// symbol name in the top bar; in Aastra Chart mode it is TradingView's symbol-search button (opt.onSym opens the search)
+function symBtn(sym, opt, title) {
+  if (!opt.onSym) return `<span class="pc-sym" title="${esc(title)}">${esc(sym)}</span>`;
+  return `<button class="pc-sym pc-symbtn" data-pc="sym" title="Symbol search (or just start typing a name)">${svg('M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.3 15.3L20 20', 16)}<span>${esc(sym)}</span></button>`;
+}
 // which one the member last picked (Aastra by default)
 export const pref = () => { try { return localStorage.getItem('aastra_chart_pick') === 'tv' ? 'tv' : 'aastra'; } catch { return 'aastra'; } };
 export function show(el, sym, opt = {}) {

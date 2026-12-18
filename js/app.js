@@ -4,14 +4,15 @@ import { mountDalal, setDalalContext, openDalal } from './dalal.js';
 import * as CH from './charts.js';
 import * as RS from './research.js';
 import * as LB from './library.js';
-import * as T from './terminal.js?v=20261218e';
+import * as T from './terminal.js?v=20261218f';
 import * as SC from './scan.js';
 import * as DC from './discover.js';
 import * as RP from './resplus.js';
 import * as AR from './archive.js';
 import * as NR from './newsroom.js?v=20261218b';
 import * as LP from './landing.js';
-import * as PC from './prochart.js?v=20261218e';
+import * as PC from './prochart.js?v=20261218f';
+import * as CM from './chartmode.js?v=20261218f';
 import * as AN from './analytics.js';
 import { startTracking, sectionOf } from './track.js';
 
@@ -69,6 +70,7 @@ const ICONS = {
   moon: '<path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/>',
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   market: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+  candle: '<path d="M7 3v4M7 15v6M17 3v2M17 13v8"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="5" width="4" height="8" rx="1"/>',
   screen: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6M11 8v6"/>',
   sector: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
   funds: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -595,7 +597,7 @@ async function viewStock(sym, embed = false) {
   return `${embed ? '' : `<p class="crumb"><a href="#/equity">Research: all companies</a> &middot; <a href="#/" data-act="hmOpen" data-v="${esc(sym)}">Open in Stock watch</a></p>
   ${pageHead(esc(x.sec || 'NSE'), `${esc(x.n || sym)}`, `<span class="mood">${esc(sym)}</span>`)}
   <p class="asof">${T.fresh(one.asOf)} Price as of close of <b>${fDay(one.asOf)}</b></p>
-  <div class="ext-big"><button class="btn sm tw-star${wlOn ? ' on' : ''}" data-act="wlStar" data-v="${esc(sym)}">${T.STAR(wlOn)} ${wlOn ? 'In my lists' : 'Add to list'}</button><a class="btn sm" href="#/chart/${encodeURIComponent(sym)}">Chart</a><a class="btn sm" href="#/compare/${encodeURIComponent(sym)}">Compare</a><a class="btn sm" href="${screenerUrl(sym)}" target="_blank" rel="noopener">Screener.in</a><a class="btn sm" href="${tvUrl(sym)}" target="_blank" rel="noopener">TradingView chart</a></div>`}
+  <div class="ext-big"><button class="btn sm tw-star${wlOn ? ' on' : ''}" data-act="wlStar" data-v="${esc(sym)}">${T.STAR(wlOn)} ${wlOn ? 'In my lists' : 'Add to list'}</button><a class="btn sm" href="#/chart/${encodeURIComponent(sym)}" data-intro-once>Aastra Chart</a><a class="btn sm" href="#/compare/${encodeURIComponent(sym)}">Compare</a><a class="btn sm" href="${screenerUrl(sym)}" target="_blank" rel="noopener">Screener.in</a><a class="btn sm" href="${tvUrl(sym)}" target="_blank" rel="noopener">TradingView chart</a></div>`}
   <div class="grid2">
     <section class="card">
       ${embed ? '<h2>Price and trend</h2>' : `<div class="stk-price"><b>₹${num(d.p, 2)}</b><span class="${tone(r[0])}">${pct(r[0], 2)} today</span></div>`}
@@ -1319,10 +1321,9 @@ const nseSum = (r) => r.ns ? `<div class="filing-ns"><span class="lbl">Summary b
 
 // #/chart/SYM: the Aastra chart (TradingView-style, prochart.js) on a page of its own, or TradingView's chart if picked
 function viewChart(sym) {
-  sym = String(sym || 'RELIANCE').toUpperCase();
-  after.push(() => { const el = document.getElementById('pcPage'); if (el) PC.show(el, sym, { full: true }); });
-  return `<div class="pc-page" id="pcPage"></div>
-  <p class="sub legend">NSE daily prices (open, high, low, close, volume) after each session; weekly and monthly are made from them. Indicators are worked out from the same prices. The TradingView option is TradingView's own chart of the BSE listing, which updates by itself. <a href="#/stock/${encodeURIComponent(sym)}">${esc(sym)} details</a>. Facts, not advice.</p>`;
+  // Aastra Chart mode (Sagar 18-Dec-2026): full screen, TradingView's layout with the watchlist bar on the right (chartmode.js)
+  after.push(() => CM.start());
+  return CM.view(termHelp(), decodeURIComponent(sym || ''));
 }
 
 async function viewNews() {
@@ -1749,7 +1750,7 @@ const termHelp = () => ({ T, A, data, hist, stkAll, esc, num, pct, tone, pd, fDa
 /* ---------------- shell, routing ---------------- */
 // the left side menu (Sagar 2026-11-16: "every tab should be in left hand side ... like sector scope"); '#' rows are group titles
 const NAV_G = [
-  ['#', 'Watch'], ['', 'Stock watch', 'watch'], ['screeners', 'Screeners', 'screen'], ['sectors', 'Groups', 'sector'], ['heatmap', 'Heatmap', 'heat'], ['discover', 'Discover', 'compass'],
+  ['#', 'Watch'], ['', 'Stock watch', 'watch'], ['chart', 'Aastra Chart', 'candle'], ['screeners', 'Screeners', 'screen'], ['sectors', 'Groups', 'sector'], ['heatmap', 'Heatmap', 'heat'], ['discover', 'Discover', 'compass'],
   ['#', 'Market'], ['premarket', 'Pre-market', 'sun'], ['market', 'Market', 'market'], ['funds', 'Mutual funds', 'funds'],
   ['#', 'Research'], ['equity', 'Research', 'search'], ['results', 'Results', 'file'], ['archive', 'Broker reports tracker', 'brief'], ['news', 'News', 'news'], ['research', 'Prop. Research', 'lab'],
   ['#', 'Learn'], ['library', 'Library', 'book'], ['insights', 'Insights', 'pen'], ['about', 'About us', 'link'],
@@ -1782,7 +1783,7 @@ function shell() {
   if (st) st.innerHTML = u ? subTabs(route()) : '';
   const topEl = document.querySelector('.top');
   if (topEl) document.documentElement.style.setProperty('--top-h', `${topEl.offsetHeight}px`);
-  $('#topnav').innerHTML = u ? [...NAV_G, ...(A.isAdmin() ? [['#', 'Admin'], ['admin', 'Admin', 'admin']] : [])].map(([r, l, i]) => (r === '#' ? `<p class="nv-g">${l}</p>` : `<a href="#/${r}" data-nav="${r}" title="${l}">${ic(i, 17)}<span>${l}</span>${r === 'discover' ? '<small class="nv-tag">Premium</small>' : ''}</a>`)).join('')
+  $('#topnav').innerHTML = u ? [...NAV_G, ...(A.isAdmin() ? [['#', 'Admin'], ['admin', 'Admin', 'admin']] : [])].map(([r, l, i]) => (r === '#' ? `<p class="nv-g">${l}</p>` : `<a href="#/${r}" data-nav="${r}" title="${l}"${r === 'chart' ? ' data-intro-once' : ''}>${ic(i, 17)}<span>${l}</span>${r === 'discover' ? '<small class="nv-tag">Premium</small>' : ''}</a>`)).join('')
     + `<button class="nv-tog" data-act="navTog" title="Narrow or wide menu" aria-label="Narrow or wide menu">${ic('side', 17)}<span>Narrow menu</span></button>` : '';
   document.body.classList.toggle('nav-mini', navMini());
   $('#me').innerHTML = u ? `<button class="me" data-act="menu" aria-label="Account">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc((u.name || '?')[0])}</i>`}</button>
@@ -1825,13 +1826,14 @@ async function render() {
     if (r1 === 'about') { view.dataset.route = 'about'; document.querySelectorAll('#topnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === 'about')); document.title = `About us · ${SITE.name}`; return; }
   }
   LP.closeLanding();
-  if (!A.state.user) { view.innerHTML = viewSignIn(); document.title = `${SITE.name}: free stock market research for Indian investors`; LP.wireLanding(); return; }
+  if (!A.state.user) { try { localStorage.removeItem('aastra_cm_intro'); } catch { /* private mode */ } CM.leave(); view.innerHTML = viewSignIn(); document.title = `${SITE.name}: free stock market research for Indian investors`; LP.wireLanding(); return; }
   const r = route();
   // every new visit opens on the landing page first (Sagar 2026-11-21); 'Open the terminal' or any deep link lets the member in
   if (r !== '' && r !== 'about') entered(true);
   else if (r === '' && !entered()) { location.replace('#/about'); return; }
   if (r !== 'about') paintBrand(true);
   const top = r.split('/')[0];
+  if (top !== 'chart') CM.leave();
   document.querySelectorAll('#topnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === navOf(r)));
   T.setHelpers(termHelp());
   document.body.classList.toggle('term', top === '' || r === 'discover' || top === 'screeners' || r === 'sectors');
@@ -1841,7 +1843,7 @@ async function render() {
   const keep = view.dataset.route === r ? window.scrollY : 0;
   if (view.dataset.route !== r) view.innerHTML = '<div class="loading"><span class="dots"><i></i><i></i><i></i></span></div>';
   try {
-    const html = top === 'library' && r.split('/')[1] ? await LB.libraryReader(lbHelp(), decodeURIComponent(r.split('/')[1])) : top === 'research' && r.split('/')[1] ? await viewResearchItem(r.split('/')[1]) : top === 'post' ? await viewPost(r.split('/')[1]) : top === 'discover' ? await DC.viewDiscover(termHelp(), r.split('/')[1] || '') : top === 'compare' ? await T.viewCompare(termHelp(), decodeURIComponent(r.split('/')[1] || ''), decodeURIComponent(r.split('/')[2] || '')) : top === 'stock' ? await viewStock(r.split('/')[1]) : top === 'chart' ? viewChart(decodeURIComponent(r.split('/')[1] || '')) : top === 'results' && r.split('/')[1] === 'co' ? await viewResCo(r.split('/')[2]) : top === 'resplus' ? await RP.viewResPlus(termHelp(), r) : await (VIEWS[top] || viewMarket)();
+    const html = top === 'library' && r.split('/')[1] ? await LB.libraryReader(lbHelp(), decodeURIComponent(r.split('/')[1])) : top === 'research' && r.split('/')[1] ? await viewResearchItem(r.split('/')[1]) : top === 'post' ? await viewPost(r.split('/')[1]) : top === 'discover' ? await DC.viewDiscover(termHelp(), r.split('/')[1] || '') : top === 'compare' ? await T.viewCompare(termHelp(), decodeURIComponent(r.split('/')[1] || ''), decodeURIComponent(r.split('/')[2] || '')) : top === 'stock' ? await viewStock(r.split('/')[1]) : top === 'chart' ? viewChart(r.split('/')[1] || '') : top === 'results' && r.split('/')[1] === 'co' ? await viewResCo(r.split('/')[2]) : top === 'resplus' ? await RP.viewResPlus(termHelp(), r) : await (VIEWS[top] || viewMarket)();
     if (seq !== renderSeq) return;
     CH.disposeCharts();
     view.innerHTML = html;

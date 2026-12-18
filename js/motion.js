@@ -82,6 +82,23 @@ if (view && 'IntersectionObserver' in window && 'animate' in Element.prototype) 
     curtain(e.clientX || innerWidth / 2, el.matches(FULL), () => { letThrough.add(el); el.click(); });
   }, true);
 
+  // (7b) AASTRA CHART MODE (Sagar 18-Dec-2026: 'when someone click it will show aastra charts and animation netflix type ...
+  // when they login one time only the animation will come until the next login'). Links marked data-intro-once play the full
+  // intro on the first click after a sign-in; app.js removes the mark whenever nobody is signed in, so the next sign-in plays it again.
+  const ONCE = 'aastra_cm_intro';
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-intro-once]');
+    if (!el) return;
+    if (letThrough.has(el)) { letThrough.delete(el); return; }
+    if (covering || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    let seen = false;
+    try { seen = localStorage.getItem(ONCE) === '1'; localStorage.setItem(ONCE, '1'); } catch { seen = true; }
+    if (seen || RM.matches) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    curtain(innerWidth / 2, true, () => { letThrough.add(el); el.click(); });
+  }, true);
+
   // (8) INTRO SOUND (Sagar 16-Dec-2026: 'use netflix like sound', then 'bekar sounds change': the sounds made in code were replaced by real
   // recordings, all CC0 from Freesound, sources in the sandbox sound/SOURCES.md). Never Netflix's 'ta-dum' (a registered sound mark).
   // sounds/intro-swell.mp3: a reverse riser and reverse bass that peak on the beam's burst (0.75 s). sounds/intro-release.mp3: a longbow

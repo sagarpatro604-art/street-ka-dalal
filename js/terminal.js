@@ -9,7 +9,7 @@
 
 import * as CH from './charts.js';
 import * as SC from './scan.js';
-import * as PC from './prochart.js?v=20261218e';
+import * as PC from './prochart.js?v=20261218f';
 
 let H = null; // helpers from app.js
 export function setHelpers(h) { H = h; SC.setHelpers(h); }
@@ -434,7 +434,7 @@ async function select(sym, user, scrollList) {
       <span class="tw-wlwrap"><button class="k-btn tw-star${on ? ' on' : ''}" data-twact="star" title="Add to or remove from your lists (W)">${STAR(on)} ${on ? 'In my lists' : 'Add to list'}</button><div class="tw-wlmenu" id="twWlMenu" hidden></div></span>
       <a class="k-btn" href="#/compare/${encodeURIComponent(sym)}" title="Compare with another stock">Compare</a>
       <button class="k-btn" data-twact="dalal" title="Ask Street ka Dalal about this stock">Ask Street ka Dalal</button>
-      <a class="k-btn" href="#/chart/${encodeURIComponent(sym)}" title="The chart on its own page, full size">Full chart</a>
+      <a class="k-btn" href="#/chart/${encodeURIComponent(sym)}" data-intro-once title="Aastra Chart: full screen, with your watchlists on the right">Full chart</a>
       <span class="links"><a class="k-link" href="${H.tvUrl(sym)}" target="_blank" rel="noopener">TradingView</a><a class="k-link" href="${H.screenerUrl(sym)}" target="_blank" rel="noopener">Screener</a></span>
     </div>
     <div class="tw-chart pc-host" id="twChart"></div>
