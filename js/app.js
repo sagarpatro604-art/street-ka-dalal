@@ -8,7 +8,7 @@ import * as T from './terminal.js?v=20261218i';
 import * as SC from './scan.js';
 import * as DC from './discover.js';
 import * as RP from './resplus.js';
-import * as AR from './archive.js';
+import * as AR from './archive.js?v=20261218i';
 import * as NR from './newsroom.js?v=20261218b';
 import * as LP from './landing.js';
 import * as PC from './prochart.js?v=20261218i';
