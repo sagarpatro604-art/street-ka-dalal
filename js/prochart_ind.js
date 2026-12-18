@@ -124,7 +124,7 @@ export const IND = {
     calc: (b, i) => { const tp = src(b, 'hlc3'); return { a: b.map((x, k) => { if (k < i.n) return null; let p = 0, n = 0; for (let j = k - i.n + 1; j <= k; j++) { const f = tp[j] * b[j].v; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) n += f; } return n === 0 ? 100 : 100 - 100 / (1 + p / n); }) }; } },
   cmf: { name: 'Chaikin Money Flow', short: 'CMF', cat: 'Volume', kind: 'pane', inputs: [['n', 'Length', 20]], levels: [0], plots: [P('a', 'CMF', '#43A047', 'line', 2)],
     calc: (b, i) => { const mf = b.map((x) => (x.h === x.l ? 0 : (((x.c - x.l) - (x.h - x.c)) / (x.h - x.l)) * x.v)); const a = sma(mf, i.n), v = sma(b.map((x) => x.v), i.n); return { a: a.map((x, k) => (x == null || !v[k] ? null : x / v[k])) }; } },
-  rvol: { name: 'Relative Volume (RVOL, Aman style)', short: 'RVOL', cat: 'Aastra', kind: 'pane', inputs: [['n', 'Average of last N bars', 20], ['hi', 'Highlight at or above', 1.5]], levels: [1],
+  rvol: { name: 'Relative Volume (RVOL)', short: 'RVOL', cat: 'Aastra', kind: 'pane', inputs: [['n', 'Average of last N bars', 20], ['hi', 'Highlight at or above', 1.5]], levels: [1],
     plots: [P('a', 'RVOL', '#FFB547', 'hist')],
     calc: (b, i) => { const v = b.map((x) => x.v); return { a: b.map((x, k) => { if (k < i.n) return null; let s = 0; for (let j = k - i.n; j < k; j++) s += v[j]; return s ? x.v / (s / i.n) : null; }) }; } },
 };
