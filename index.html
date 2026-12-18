@@ -15,10 +15,14 @@
       new URLSearchParams(L.search).forEach(function (v, k) { if (!JUNK.test(k)) keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
       return p + (keep.length ? '?' + keep.join('&') : '') + h;
     };
-    var fix = function () { var c = clean(L.pathname, L.hash); if (c !== L.pathname + L.search + L.hash) history.replaceState(history.state, '', c); };
+    // loop guard: a browser still running an old saved copy of the app sends the page back to /#/x after every rewrite;
+    // after 3 such bounces in 15 s the address is left as /#/x (the old copy works with it) instead of reloading for ever
+    var bounced = false;
+    try { if (/^#\//.test(L.hash)) { var t = Date.now(), hops = JSON.parse(sessionStorage.getItem('cl_hops') || '[]').filter(function (x) { return t - x < 15000; }); hops.push(t); sessionStorage.setItem('cl_hops', JSON.stringify(hops)); bounced = hops.length > 3; } } catch (e) {}
+    var fix = function () { if (bounced) return; var c = clean(L.pathname, L.hash); if (c !== L.pathname + L.search + L.hash) history.replaceState(history.state, '', c); };
     fix();
     var fire = function () { dispatchEvent(new HashChangeEvent('hashchange')); };
-    window.navHash = function () { return '#/' + L.pathname.replace(/^\/+/, ''); };
+    window.navHash = function () { return /^#\//.test(L.hash) ? L.hash : '#/' + L.pathname.replace(/^\/+/, ''); };
     window.go = function (h, replace) {
       var p = '/' + String(h || '').replace(/^#?\/?/, '');
       if (p === L.pathname && !L.search) return;
@@ -121,8 +125,8 @@
     <p><b>AASTRA FinAi</b> is a free community resource for learning about the markets. Nothing here is investment advice or a recommendation to buy or sell any security. Screens show setups based on past price and volume, which do not guarantee future results. Data is end-of-day from public NSE sources and may contain errors. Please do your own research or consult a SEBI-registered adviser before investing.</p>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/motion.js?v=20261218i"></script>
+  <script type="module" src="js/motion.js?v=20261218cl"></script>
   <script type="module" src="js/stickyhead.js?v=20261218i"></script>
-  <script type="module" src="js/app.js?v=20261218i"></script>
+  <script type="module" src="js/app.js?v=20261218cl"></script>
 </body>
 </html>
