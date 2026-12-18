@@ -9,6 +9,7 @@ import * as SC from './scan.js';
 import * as DC from './discover.js';
 import * as RP from './resplus.js';
 import * as AR from './archive.js';
+import * as NR from './newsroom.js?v=20261218a';
 import * as LP from './landing.js';
 import * as AN from './analytics.js';
 import { startTracking, sectionOf } from './track.js';
@@ -1316,7 +1317,7 @@ async function viewHeadlines() {
 const nseSum = (r) => r.ns ? `<div class="filing-ns"><span class="lbl">Summary by NSE</span><p>${esc(r.ns)}</p>${r.voice ? `<a class="link" href="${esc(r.voice)}" target="_blank" rel="noopener">${ic('play', 14)} Listen (NSE audio)</a>` : ''}</div>` : '';
 
 async function viewNews() {
-  if (ui.news.view !== 'filings') return viewHeadlines();
+  if (ui.news.view !== 'filings') return NR.viewNewsroom(termHelp(), newsfeed); // newsroom page (18-Dec-2026); old viewHeadlines kept below
   const d = await filingsData();
   const labels = {};
   for (const r of d.filings || []) labels[r.label] = (labels[r.label] || 0) + 1;
