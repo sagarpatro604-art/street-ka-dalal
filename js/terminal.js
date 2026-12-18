@@ -9,6 +9,7 @@
 
 import * as CH from './charts.js';
 import * as SC from './scan.js';
+import * as PC from './prochart.js';
 
 let H = null; // helpers from app.js
 export function setHelpers(h) { H = h; SC.setHelpers(h); }
@@ -430,19 +431,17 @@ async function select(sym, user, scrollList) {
     </div>
     ${why}
     <div class="tw-bar">
-      <div class="k-seg" role="group" aria-label="Chart timeframe">${[['D', 'Daily'], ['W', 'Weekly'], ['M', 'Monthly']].map(([kk, t]) => `<button data-tf="${kk}" class="${S.tf === kk ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="tw-wlwrap"><button class="k-btn tw-star${on ? ' on' : ''}" data-twact="star" title="Add to or remove from your lists (W)">${STAR(on)} ${on ? 'In my lists' : 'Add to list'}</button><div class="tw-wlmenu" id="twWlMenu" hidden></div></span>
       <a class="k-btn" href="#/compare/${encodeURIComponent(sym)}" title="Compare with another stock">Compare</a>
       <button class="k-btn" data-twact="dalal" title="Ask Street ka Dalal about this stock">Ask Street ka Dalal</button>
-      <button class="k-btn" data-twact="key" title="What the colours and letters on the chart mean">?</button>
+      <a class="k-btn" href="#/chart/${encodeURIComponent(sym)}" title="The chart on its own page, full size">Full chart</a>
       <span class="links"><a class="k-link" href="${H.tvUrl(sym)}" target="_blank" rel="noopener">TradingView</a><a class="k-link" href="${H.screenerUrl(sym)}" target="_blank" rel="noopener">Screener</a></span>
     </div>
-    <div class="tw-keybox" id="twKey" hidden>${SC.chartKey()}</div>
-    <div class="tw-chart" id="twChart"></div>
+    <div class="tw-chart pc-host" id="twChart"></div>
     ${SC.oneStrip(sym, d)}
     <div class="tw-tabs" id="twTabs"></div>
     <div class="tw-body" id="twBody"><div class="tw-empty">Loading ${H.esc(sym)}</div></div>`;
-  SC.drawStock('twChart', sym, S.tf);
+  PC.show($('#twChart'), sym);
   try {
     const body = await H.stockBody(sym);
     if (seq !== paneSeq) return;
@@ -509,7 +508,7 @@ function onMainClick(e) {
   if (wi) { const i = +wi.dataset.wli; if (i < 0) { const n = prompt('Name of the new list'); const k = wlNew(n); if (k < 0) return; wlToggle(S.sym, k); } else wlToggle(S.sym, i); afterStar(); wlMenu(true); }
   if (a === 'dalal') H.openDalal();
 }
-function setTf(tf) { S.tf = tf; saveS(); document.querySelectorAll('#twMain [data-tf]').forEach((b) => b.classList.toggle('on', b.dataset.tf === S.tf)); if ($('#twChart')) SC.drawStock('twChart', S.sym, S.tf); }
+function setTf(tf) { S.tf = tf; saveS(); } // the Aastra chart (prochart.js) has its own D / W / M buttons
 function wlMenu(keepOpen) {
   const m = $('#twWlMenu');
   if (!m) return;
