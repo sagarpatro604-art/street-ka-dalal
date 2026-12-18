@@ -2,16 +2,17 @@
 // stock bar, any company they can search, they can make watchlist ... right side bar trading view style").
 // A full-screen chart screen laid out like TradingView's: the Aastra chart (prochart.js) on the left, TradingView's right
 // side: an icon rail on the edge, and the Watchlist panel (list menu, add symbol, Symbol / Last / Chg / Chg% columns, the
-// open stock's details under it) or Hot lists. Symbol search the TradingView way: the symbol button or just start typing.
+// open stock's details under it) or Aastra lists (the terminal's own headings and lists: Market today, Screeners, Groups). Symbol search the TradingView way: the symbol button or just start typing.
 // Watchlists are the member's own named lists (users/{uid}.watchlists, shared with Stock watch). The intro animation is
 // played by motion.js on the first entry after each sign-in (data-intro-once on the links). Facts only, NSE daily closes.
 
-import * as PC from './prochart.js?v=20261218f';
+import * as PC from './prochart.js?v=20261218g';
 
 let H = null;
 const KEY = 'aastra_cm_v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
-const S = Object.assign({ list: 0, panel: 'wl', w: 320, sort: null, hot: 'gain', detH: 0 }, load());
+const S = Object.assign({ list: 0, panel: 'wl', w: 320, sort: null, al: '', alOpen: ['Watch|Market today'] }, load());
+if (S.panel === 'hot') S.panel = 'ls';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode */ } };
 let D = null; // { info, daily, asOf }
 let sym = 'RELIANCE';
@@ -23,7 +24,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const svg = (d, s = 18, w = 1.5) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const I = {
   wl: 'M5 6h2M10 6h9M5 12h2M10 12h9M5 18h2M10 18h9',
-  hot: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  ls: 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z',
+  back: 'M15 5l-7 7 7 7',
+  sun: 'M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  right: 'M9 6l6 6-6 6',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
   plus: 'M12 5v14M5 12h14',
   more: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -74,8 +79,9 @@ export function view(help, s) {
     <aside class="cm-panel" id="cmPanel" ${S.panel ? '' : 'hidden'}></aside>
     <nav class="cm-rail" aria-label="Right side">
       <button data-cm="panel" data-v="wl" title="Watchlist and details">${ic('wl', 22)}</button>
-      <button data-cm="panel" data-v="hot" title="Hot lists">${ic('hot', 22)}</button>
+      <button data-cm="panel" data-v="ls" title="Aastra lists: Market today, Screeners, Groups">${ic('ls', 22)}</button>
       <span class="cm-grow"></span>
+      <button data-cm="theme" title="Light / dark colours">${ic(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun', 22)}</button>
       <a class="cm-railbtn" href="#/" title="Back to the AASTRA FinAi terminal">${ic('home', 22)}</a>
     </nav>
     <div class="cm-modal" id="cmModal" hidden></div>
@@ -110,7 +116,7 @@ export async function start() {
 
 function chart() {
   const el = root.querySelector('#cmChart');
-  const brand = `<a class="cm-brand" href="#/" title="Back to the AASTRA FinAi terminal" aria-label="AASTRA FinAi"><i></i></a>`;
+  const brand = `<a class="cm-back" href="#/" title="Back to the AASTRA FinAi terminal">${ic('back', 16)}<i class="cm-arch"></i><span>Terminal</span></a><span class="pc-sep"></span>`;
   PC.show(el, sym, { full: true, brand, onSym: () => openSearch('chart', ''), fsRoot: root });
 }
 function openSym(s) {
@@ -136,7 +142,7 @@ function paintPanel() {
   const p = root?.querySelector('#cmPanel');
   if (!p || !S.panel) return;
   if (!D) { p.innerHTML = '<div class="cm-wait">Loading</div>'; return; }
-  p.innerHTML = S.panel === 'hot' ? hotPanel() : wlPanel();
+  p.innerHTML = S.panel === 'ls' ? lsPanel() : wlPanel();
   p.querySelector('.cm-row.on')?.scrollIntoView({ block: 'nearest' });
 }
 const COLS = [['s', 'Symbol'], ['p', 'Last'], ['c', 'Chg'], ['pc', 'Chg%']];
@@ -171,17 +177,30 @@ function wlPanel() {
     <div class="cm-rows">${rows(sorted(L.syms), true)}</div>
     ${details()}`;
 }
-function hotPanel() {
-  // one-day moves past 20.5% are left out: on a bonus / split day the published closes can mix adjusted and unadjusted prices
-  // (CHOICEIN +95.8% on its 1:1 bonus, 18-Dec-2026), and almost no stock really moves that much in a day
-  const all = Object.keys(D.daily).filter((s) => D.info[s] && quote(s)?.pct != null && Math.abs(quote(s).pct) <= 20.5 && (D.daily[s].mc || 0) >= 1000);
-  const by = { gain: (a, b) => quote(b).pct - quote(a).pct, lose: (a, b) => quote(a).pct - quote(b).pct, big: (a, b) => (D.daily[b].mc || 0) - (D.daily[a].mc || 0), high: (a, b) => (D.daily[b].hi ?? -99) - (D.daily[a].hi ?? -99) };
-  const tabs = [['gain', 'Gainers'], ['lose', 'Losers'], ['big', 'Largest'], ['high', 'Near 52W high']];
-  return `<div class="cm-hd"><b class="cm-title">Hot lists</b><span class="cm-grow"></span><span class="cm-sub">Rs 1,000 cr+ companies</span></div>
-    <div class="cm-tabs">${tabs.map(([k, l]) => `<button data-cm="hot" data-v="${k}" class="${S.hot === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${head()}
-    <div class="cm-rows">${rows(sorted(all.sort(by[S.hot] || by.gain).slice(0, 50)), false)}</div>
-    ${details()}`;
+// Aastra lists: headings (Watch, Screeners, Groups), subheadings (Market today, the screener folders, Sectors / Industries /
+// Themes) that open and close, then the lists; a list opens its stocks with a way back to all lists
+let LS = null, lsQ = '';
+const symsOf = (l) => { try { return (l.syms() || []).filter((s) => D.info[s]); } catch { return []; } };
+function lsPanel() {
+  if (!LS) { loadLists(); return '<div class="cm-wait">Loading the Aastra lists</div>'; }
+  const L = LS.find((l) => l.id === S.al);
+  if (L) {
+    const syms = symsOf(L), many = syms.length > 400;
+    return `<div class="cm-hd"><button class="cm-ib" data-cm="alback" title="All lists">${ic('back', 18)}</button><div class="cm-lname"><b>${esc(L.n)}</b><span class="cm-sub">${esc(L.sec)} · ${esc(L.g)} · ${syms.length.toLocaleString('en-IN')} stocks</span></div></div>
+      ${head()}
+      <div class="cm-rows">${rows(sorted(many ? syms.slice(0, 400) : syms), false)}${many ? `<p class="cm-empty">First 400 of ${syms.length.toLocaleString('en-IN')}. Use search (start typing) for any other company.</p>` : ''}</div>
+      ${details()}`;
+  }
+  const q = lsQ.trim().toLowerCase();
+  const secs = [];
+  LS.forEach((l) => { if (q && !`${l.n} ${l.g}`.toLowerCase().includes(q)) return; let a = secs.find((x) => x.sec === l.sec); if (!a) secs.push((a = { sec: l.sec, gs: [] })); let b = a.gs.find((x) => x.g === l.g); if (!b) a.gs.push((b = { g: l.g, ls: [] })); b.ls.push(l); });
+  return `<div class="cm-hd"><b class="cm-title">Aastra lists</b><span class="cm-grow"></span><span class="cm-sub">NSE close${D.asOf ? ` ${esc(D.asOf)}` : ''}</span></div>
+    <label class="cm-lq">${ic('search', 16)}<input id="cmLq" placeholder="Find a list (sector, screener ...)" value="${esc(lsQ)}" autocomplete="off"></label>
+    <div class="cm-rows cm-lmenu">${secs.length ? secs.map((a) => `<p class="cm-lsec">${esc(a.sec.toUpperCase())}</p>${a.gs.map((b) => { const k = `${a.sec}|${b.g}`, open = q || S.alOpen.includes(k); return `<button class="cm-lg ${open ? 'open' : ''}" data-cm="alg" data-v="${esc(k)}">${ic('right', 14)}<span>${esc(b.g)}</span><small>${b.ls.length}</small></button>${open ? b.ls.map((l) => `<button class="cm-li" data-cm="al" data-v="${esc(l.id)}"><span>${esc(l.n)}</span><small>${symsOf(l).length}</small></button>`).join('') : ''}`; }).join('')}`).join('') : `<div class="cm-empty">No list matches "${esc(lsQ)}".</div>`}</div>`;
+}
+async function loadLists() {
+  try { LS = await H.T.chartLists(H); } catch (e) { console.warn('lists', e); LS = []; }
+  paintPanel();
 }
 // the open stock, like TradingView's details box under the watchlist
 function details() {
@@ -290,7 +309,10 @@ async function onClick(e) {
   else if (a === 'star') { e.stopPropagation(); toggleIn(v); }
   else if (a === 'add') openSearch('add', '');
   else if (a === 'sort') { S.sort = S.sort?.[0] !== v ? [v, v === 's' ? 1 : -1] : S.sort[1] === (v === 's' ? 1 : -1) ? [v, -S.sort[1]] : null; save(); paintPanel(); }
-  else if (a === 'hot') { S.hot = v; save(); paintPanel(); }
+  else if (a === 'alg') { S.alOpen = S.alOpen.includes(v) ? S.alOpen.filter((x) => x !== v) : [...S.alOpen, v]; save(); paintPanel(); }
+  else if (a === 'al') { S.al = v; save(); paintPanel(); root.querySelector('.cm-rows')?.scrollTo(0, 0); }
+  else if (a === 'alback') { S.al = ''; save(); paintPanel(); }
+  else if (a === 'theme') document.getElementById('themeBtn')?.click();
   else if (a === 'lists') { if (!m.hidden && m.classList.contains('cm-clear')) { m.hidden = true; m.classList.remove('cm-clear'); m.innerHTML = ''; } else listMenu(b); }
   else if (a === 'close') closeSearch();
   else if (a === 'pick') pick(v);
@@ -301,7 +323,10 @@ async function onClick(e) {
   else if (a === 'dellist') { closeMenu(); if (confirm(`Delete the list ${cur().name}?`)) { lists().splice(S.list, 1); S.list = 0; save(); saveLists(); paintPanel(); } }
 }
 function closeMenu() { const m = root.querySelector('#cmModal'); m.hidden = true; m.classList.remove('cm-clear'); m.innerHTML = ''; }
-function onInput(e) { if (e.target.id === 'cmQ') { searchSel = 0; paintRes(); } }
+function onInput(e) {
+  if (e.target.id === 'cmQ') { searchSel = 0; paintRes(); }
+  if (e.target.id === 'cmLq') { lsQ = e.target.value; const pos = e.target.selectionStart; paintPanel(); const i = root.querySelector('#cmLq'); i.focus(); i.setSelectionRange(pos, pos); }
+}
 function onKey(e) {
   if (!root?.isConnected) { leave(); return; }
   const m = root.querySelector('#cmModal'), inSearch = !m.hidden && m.querySelector('#cmRes');

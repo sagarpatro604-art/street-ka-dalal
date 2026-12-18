@@ -21,10 +21,11 @@ body.cm-on .dalal-peek, body.cm-on .dalal-panel, body.cm-on .foot { display: non
 .cm-rail button:hover, .cm-railbtn:hover { background: var(--pc-hov); color: var(--pc-ink); }
 .cm-rail button.on { color: var(--pc-acc); background: var(--pc-acc-soft); }
 .cm-grow { flex: 1; }
-.cm-brand { display: grid; place-items: center; width: 34px; height: 30px; border-radius: var(--r-sm); margin-right: 2px; }
-.cm-brand:hover { background: var(--pc-hov); }
-.cm-brand i { width: 24px; height: 24px; background: var(--pc-ink); -webkit-mask: url(../icons/aastra-archer.png) center / contain no-repeat; mask: url(../icons/aastra-archer.png) center / contain no-repeat; }
-.cm-brand:hover i { background: #18D68A; }
+.cm-back { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 4px; border-radius: var(--r-sm); color: var(--pc-ink); font-size: var(--fs-sm); font-weight: var(--fw-md); text-decoration: none; flex: none; }
+.cm-back:hover { background: var(--pc-hov); }
+.cm-back svg { width: 16px; height: 16px; }
+.cm-arch { width: 22px; height: 22px; background: var(--pc-ink); -webkit-mask: url(../icons/aastra-archer.png) center / contain no-repeat; mask: url(../icons/aastra-archer.png) center / contain no-repeat; }
+.cm-back:hover .cm-arch { background: #18D68A; }
 .pc-symbtn { display: inline-flex !important; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px !important; border-radius: var(--r-sm); }
 .pc-symbtn:hover { background: var(--pc-hov); }
 .pc-symbtn svg { color: var(--pc-mut); }
@@ -129,3 +130,31 @@ body.cm-on .dalal-peek, body.cm-on .dalal-panel, body.cm-on .foot { display: non
   .cm-sr { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
   .cm-sx { display: none; }
 }
+
+/* Aastra lists panel: headings, subheadings that open, lists */
+.cm-wait { padding: 24px 14px; color: var(--pc-mute); font-size: var(--fs-sm); }
+.cm-ib { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); flex: none; color: var(--pc-ink); }
+.cm-ib:hover { background: var(--pc-hov); }
+.cm-ib svg { width: 18px; height: 18px; }
+.cm-lname { display: flex; flex-direction: column; min-width: 0; margin-left: 4px; }
+.cm-lname b { font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-lq { display: flex; align-items: center; gap: 6px; margin: 0 10px 8px; padding: 0 8px; height: 30px; border-radius: var(--r-sm); background: var(--pc-hov); color: var(--pc-mute); flex: none; }
+.cm-lq svg { width: 16px; height: 16px; flex: none; }
+.cm-lq input { flex: 1; min-width: 0; height: 28px !important; border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; color: var(--pc-ink) !important; font-size: var(--fs-sm) !important; outline: none !important; }
+.cm-lmenu { padding-bottom: 12px; }
+.cm-lsec { margin: 12px 14px 4px; font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: .06em; color: var(--pc-mute); }
+.cm-lg, .cm-li { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 0 14px; height: 32px; color: var(--pc-ink); font-size: var(--fs-sm); }
+.cm-lg { font-weight: var(--fw-md); }
+.cm-lg svg { width: 14px; height: 14px; flex: none; transition: transform .15s; color: var(--pc-mute); }
+.cm-lg.open svg { transform: rotate(90deg); }
+.cm-li { padding-left: 34px; color: var(--pc-ink); }
+.cm-lg span, .cm-li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-lg small, .cm-li small { color: var(--pc-mute); font-size: var(--fs-xs); }
+.cm-lg:hover, .cm-li:hover { background: var(--pc-hov); }
+
+/* top-bar door into chart mode, beside the light / dark switch */
+#chartBtn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; margin-left: auto; flex: none; border-radius: var(--r-md); border: 1px solid var(--accent-line, var(--line)); background: var(--accent-soft, transparent); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-md); text-decoration: none; white-space: nowrap; }
+#chartBtn:hover { background: var(--accent, var(--surface-2)); color: var(--accent-ink, var(--ink)); }
+#chartBtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#chartBtn ~ #themeBtn { margin-left: 0; }
+@media (max-width: 760px) { #chartBtn span { display: none; } #chartBtn { padding: 0 8px; } }

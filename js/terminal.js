@@ -9,7 +9,7 @@
 
 import * as CH from './charts.js';
 import * as SC from './scan.js';
-import * as PC from './prochart.js?v=20261218f';
+import * as PC from './prochart.js?v=20261218g';
 
 let H = null; // helpers from app.js
 export function setHelpers(h) { H = h; SC.setHelpers(h); }
@@ -89,6 +89,22 @@ async function all() {
   return ALL;
 }
 export function resetData() { ALL = null; }
+// every list of the terminal's doors, by heading, for Aastra Chart mode's right panel (Sagar 18-Dec-2026: 'right side ... one
+// watchlist or as usual our aastra headings and subheading ... to directly watch stocks list'). Own lists are left out (chart
+// mode has its Watchlist tab) and so is Discover (Premium). Each list: { id, door, sec, g, n, syms() }.
+export async function chartLists(helpers) {
+  if (helpers) H = helpers, SC.setHelpers(helpers);
+  const D0 = await all();
+  const keepM = MODE, keepS = S, out = [];
+  try {
+    for (const [door, sec] of [['watch', 'Watch'], ['scan', 'Screeners'], ['groups', 'Groups']]) {
+      MODE = door; S = STATES[door];
+      if (door === 'groups') { ['sector', 'industry', 'theme'].forEach((lvl) => SC.groupLists(D0.st.info, lvl).forEach((l) => out.push({ ...l, door, sec }))); continue; }
+      lists(D0).filter((l) => l.mine == null).forEach((l) => out.push({ ...l, door, sec }));
+    }
+  } finally { MODE = keepM; S = keepS; }
+  return out;
+}
 
 const addDays = (iso, n) => { const d = H.pd(iso); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const bySym = (rows) => [...new Set((rows || []).map((r) => r && r.sym).filter(Boolean))];
