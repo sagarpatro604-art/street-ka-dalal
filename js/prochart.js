@@ -15,7 +15,7 @@
 
 import * as LW from '../lib/lwc-5.4.0.mjs';
 import { IND, CATS, heikin, resample } from './prochart_ind.js';
-import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261218g';
+import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261218h';
 
 const CHART_URL = 'https://raw.githubusercontent.com/sagarpatro604-art/street-ka-dalal/charts/c/';
 const KEY = 'aastra_pro_v1', DKEY = 'aastra_draw_v1';

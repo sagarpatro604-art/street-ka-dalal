@@ -14,6 +14,8 @@ body.cm-on .dalal-peek, body.cm-on .dalal-panel, body.cm-on .foot { display: non
 .cm-grip { cursor: col-resize; background: var(--pc-line); }
 .cm-grip:hover { background: var(--pc-acc); }
 .cm-nopanel .cm-grip { display: none; }
+/* fixed columns: hiding the grip / panel must not slide the icon rail into their 0-wide columns */
+.cm-chart { grid-column: 1; } .cm-grip { grid-column: 2; } .cm-panel { grid-column: 3; } .cm-rail { grid-column: 4; }
 .cm-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--pc-bg); overflow: hidden; }
 .cm-panel[hidden] { display: none; }
 .cm-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; background: var(--pc-bg); border-left: 1px solid var(--pc-line); }
@@ -123,6 +125,7 @@ body.cm-on .dalal-peek, body.cm-on .dalal-panel, body.cm-on .foot { display: non
 @media (max-width: 760px) {
   .cm { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 42%) 46px; }
   .cm.cm-nopanel { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 0 46px; }
+  .cm-chart, .cm-panel, .cm-rail { grid-column: 1; }
   .cm-chart { grid-row: 1; } .cm-panel { grid-row: 2; border-top: 1px solid var(--pc-line); } .cm-rail { grid-row: 3; }
   .cm-grip { display: none; }
   .cm-rail { flex-direction: row; justify-content: center; border-left: 0; border-top: 1px solid var(--pc-line); padding: 0 6px; }
