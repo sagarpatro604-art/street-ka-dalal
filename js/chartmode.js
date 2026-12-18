@@ -6,7 +6,7 @@
 // Watchlists are the member's own named lists (users/{uid}.watchlists, shared with Stock watch). The intro animation is
 // played by motion.js on the first entry after each sign-in (data-intro-once on the links). Facts only, NSE daily closes.
 
-import * as PC from './prochart.js?v=20261218h';
+import * as PC from './prochart.js?v=20261218i';
 
 let H = null;
 const KEY = 'aastra_cm_v1';

@@ -7,8 +7,9 @@
 //   Brokers / Sectors / Months: the same two scores per group.
 //   Stock pages: the broker reports on that stock and the price after each.
 // Data: data/archive/summary.json + calls.json, built by Desktop\Sandbox\research-archive-plus (rap/skd.py) every
-// evening on NSE closing prices. Public-safe: no report text, no targets, no ratings (the reports are the brokers'
-// copyright; SKD shows no buy / sell / target, SEBI). No emoji, no em dash, no tilde.
+// evening on NSE closing prices. No report text, no ratings (the reports are the brokers' copyright). Since 18-Dec-2026
+// (Sagar: "why target prices are not there ... add") the broker's own target and the price its report printed are shown,
+// named as the broker's; never a stop loss or an entry of ours. No emoji, no em dash, no tilde.
 
 let H = null;
 // tabs Overview / All calls / Brokers / Sectors / Months are in the top bar (app.js SUBTABS, Sagar 2026-11-26), one page each
@@ -22,7 +23,10 @@ const px = (v) => (v == null ? '-' : Number(v).toLocaleString('en-IN', { minimum
 const pc = (v) => (v == null ? '-' : `${Math.round(v)}%`);
 const tone = (t) => { const [l, c] = TONE[t] || TONE[0]; return `<span class="chip ${c}">${l}</span>`; };
 const load = (f) => H.hist('archive/' + f);
-const note = `<p class="sub legend">How to read this: a <b>positive</b> report is one where the broker saw the price going higher, a <b>negative</b> report one where it saw it going lower. Each move starts at the NSE close on the broker's own report date (the last trading day on or before it) and ends at the latest NSE close; price only, dividends not added. Every report date is checked against the price the report prints; where we had read a wrong date it is corrected, and a report that prints no date and fits no price near the day we got it is listed but not counted. "vs Nifty 500" takes off what Nifty 500 did over the same days. The reports themselves, their targets and ratings are not shown: they belong to the brokers. Facts, not advice: please do your own research.</p>`;
+// the broker's target: as printed, the split-adjusted figure under it when a split / bonus came later, then how far the
+// latest close is from it, or the day it was first reached
+const tgt = (r) => (r.tp == null ? '<span class="sub inline">-</span>' : `${px(r.tp)}${r.ta ? `<span class="sub">${px(r.ta)} after split</span>` : ''}${r.th ? `<span class="sub up">reached ${H.fShort(r.th)}</span>` : r.tn != null ? `<span class="sub">${H.pct(r.tn, 1)} away</span>` : ''}`);
+const note = `<p class="sub legend">How to read this: a <b>positive</b> report is one where the broker saw the price going higher, a <b>negative</b> report one where it saw it going lower. Each move starts at the NSE close on the broker's own report date (the last trading day on or before it) and ends at the latest NSE close; price only, dividends not added. Every report date is checked against the price the report prints; where we had read a wrong date it is corrected, and a report that prints no date and fits no price near the day we got it is listed but not counted. "vs Nifty 500" takes off what Nifty 500 did over the same days. "Price in report" and "Broker's target" are the figures the broker printed in its own report (news calls: as the news quoted them), shown as the broker's view, not ours; brokers' research reports print no stop loss. The reports themselves and their ratings are not shown: they belong to the brokers. Facts, not advice: please do your own research.</p>`;
 
 export async function viewArchive(helpers, route) {
   H = helpers;
@@ -94,6 +98,8 @@ async function calls(sym, s) {
     { k: 'sym', label: 'Company', fmt: (r) => `${H.symLink(r.s)}<span class="sub">${H.esc(r.n || '')}</span>` },
     { k: 'b', label: 'Broker', fmt: (r) => `${H.esc(r.b)}<span class="sub">${SRC[r.k] || ''}</span>` },
     { k: 't', label: 'Report', fmt: (r) => tone(r.t) },
+    { k: 'cp', label: 'Price in report', cls: 'r', fmt: (r) => px(r.cp) },
+    { k: 'tn', label: "Broker's target", cls: 'r', fmt: tgt },
     { k: 'p0', label: 'Close on report day', cls: 'r', fmt: (r) => px(r.p0) },
     { k: 'p1', label: 'Latest close', cls: 'r', fmt: (r) => px(r.p1) },
     { k: 'r', label: 'Move since', cls: 'r', fmt: (r) => `${p(r.r)}<span class="sub">${r.ss} days</span>` },
@@ -146,7 +152,7 @@ export async function stockBlock(helpers, sym) {
   const up = rows.filter((r) => r.t === 1 && counted(r)), dn = rows.filter((r) => r.t === -1 && counted(r));
   return `<section class="card"><div class="card-head"><h2>Broker reports and the price after</h2><a href="#/archive/calls/${encodeURIComponent(sym)}">Reports tracker</a></div>
     <p class="sub">${rows.length} calls: ${up.length} positive (${up.filter((r) => r.r > 0).length} went up since), ${dn.length} negative (${dn.filter((r) => r.r < 0).length} went down since).</p>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Report date</th><th>Broker</th><th>Report</th><th class="r">Close on report day</th><th class="r">Latest close</th><th class="r">Move since</th><th class="r">vs Nifty 500</th></tr></thead>
-    <tbody>${rows.slice(0, 15).map((r) => `<tr><td>${H.fShort(r.d)}</td><td>${H.esc(r.b)}<span class="sub">${SRC[r.k] || ''}</span></td><td>${tone(r.t)}</td><td class="r">${px(r.p0)}</td><td class="r">${px(r.p1)}</td><td class="r">${p(r.r)}<span class="sub">${r.ss} days</span></td><td class="r">${p(r.x)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Report date</th><th>Broker</th><th>Report</th><th class="r">Price in report</th><th class="r">Broker's target</th><th class="r">Close on report day</th><th class="r">Latest close</th><th class="r">Move since</th><th class="r">vs Nifty 500</th></tr></thead>
+    <tbody>${rows.slice(0, 15).map((r) => `<tr><td>${H.fShort(r.d)}</td><td>${H.esc(r.b)}<span class="sub">${SRC[r.k] || ''}</span></td><td>${tone(r.t)}</td><td class="r">${px(r.cp)}</td><td class="r">${tgt(r)}</td><td class="r">${px(r.p0)}</td><td class="r">${px(r.p1)}</td><td class="r">${p(r.r)}<span class="sub">${r.ss} days</span></td><td class="r">${p(r.x)}</td></tr>`).join('')}</tbody></table></div>
     <p class="sub">Move from the NSE close on the report's own date. Facts, not advice.</p></section>`;
 }
