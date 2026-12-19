@@ -10,6 +10,7 @@ import * as DC from './discover.js?v=20261218cl';
 import * as RP from './resplus.js?v=20261218cl';
 import * as AR from './archive.js?v=20261218cl';
 import * as NR from './newsroom.js?v=20261218b';
+import * as BG from './budget.js?v=20261219a';
 import * as LP from './landing.js';
 import * as PC from './prochart.js?v=20261219d';
 import * as CM from './chartmode.js?v=20261219d';
@@ -93,6 +94,7 @@ const ICONS = {
   rrg: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><circle cx="16" cy="8" r="1.6"/>',
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   heat: '<rect x="3" y="3" width="10" height="10" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="11" width="6" height="10" rx="1.5"/><rect x="3" y="15" width="10" height="6" rx="1.5"/>',
+  budget: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 13h18"/><path d="M11 13v2h2v-2"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7"/>',
   // Lucide icons (lucide.dev, ISC licence) for the 8 terminal cards on the landing page; Bhuvan 2026-12-16 picked 1A 2A 3B 4C 5A 6B 7B 8B
   lu_watch: '<path d="M9 5v4"/><rect width="4" height="6" x="7" y="9" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect width="4" height="8" x="15" y="5" rx="1"/><path d="M17 13v3"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/>', // lucide chart-candlestick
@@ -1543,7 +1545,12 @@ async function viewAdmin() {
         { k: 'email', label: 'Member', fmt: (x) => `<b>${esc(x.name || '')}</b><span class="sub">${esc(x.email)}</span>` },
         { k: 'mode', label: 'Now', fmt: (x) => chip(x.mode === 'trial' ? 'Free trial' : x.mode === 'premium' ? 'Premium' : 'Locked', x.mode === 'expired' ? 'warn' : 'good') },
         { k: 'days_left', label: 'Days left', cls: 'r' }, { k: 'first_seen', label: 'First opened', fmt: (x) => fDT(x.first_seen) }, { k: 'last_seen', label: 'Last opened', fmt: (x) => fDT(x.last_seen) }, { k: 'opens', label: 'Opens', cls: 'r' },
-      ], 'Nobody has opened Discover yet.')}</section>`;
+      ], 'Nobody has opened Discover yet.')}</section>
+      <section class="card flush"><div class="card-head pad"><h2>Members and their Union Budget access</h2><span class="sub">10 days free from each member's first open, then Premium</span></div>${table('pbudget', (d.features || []).filter((x) => x.feature === 'budget'), [
+        { k: 'email', label: 'Member', fmt: (x) => `<b>${esc(x.name || '')}</b><span class="sub">${esc(x.email)}</span>` },
+        { k: 'mode', label: 'Now', fmt: (x) => chip(x.mode === 'trial' ? 'Free 10 days' : x.mode === 'premium' ? 'Premium' : 'Locked', x.mode === 'expired' ? 'warn' : 'good') },
+        { k: 'days_left', label: 'Days left', cls: 'r' }, { k: 'first_seen', label: 'First opened', fmt: (x) => fDT(x.first_seen) }, { k: 'last_seen', label: 'Last opened', fmt: (x) => fDT(x.last_seen) }, { k: 'opens', label: 'Opens', cls: 'r' },
+      ], 'Nobody has opened the Budget page yet.')}</section>`;
     }
   } else if (t === 'updates') {
     body = await adminUpdates();
@@ -1705,22 +1712,25 @@ const lbHelp = () => ({ esc, pageHead, fDate, ic, after });
 const viewLibrary = () => LB.libraryHome(lbHelp());
 // Discover access: 60 days free from the first visit, then Premium (coupon). The start date lives on the server.
 const PREMIUM_API = (location.hostname.endsWith('pages.dev') || location.hostname.endsWith('aastrafinai.com')) ? '/api/premium' : 'https://street-ka-dalal.pages.dev/api/premium';
-let premCache = null;
-async function premium(force) {
+// feature '' = Discover (60 days), 'budget' = the Union Budget page (10 days from its own first open, 19-Dec-2026)
+let premCache = {};
+async function premium(force, feature = '') {
   if (A.state.demo) {
-    let forced = null; try { forced = localStorage.getItem('skd.demo.premium'); } catch {}
-    const end = new Date(Date.now() + 54 * 86400000).toISOString();
-    return forced === 'expired' ? { mode: 'expired', active: false, trial_days: 60, ends: new Date(Date.now() - 86400000).toISOString(), days_left: 0, demo: true }
-      : { mode: 'trial', active: true, trial_days: 60, ends: end, trial_end: end, days_left: 54, demo: true };
+    let forced = null; try { forced = localStorage.getItem('skd.demo.premium' + (feature ? '.' + feature : '')); } catch {}
+    const days = feature === 'budget' ? 10 : 60, left = feature === 'budget' ? 7 : 54;
+    const end = new Date(Date.now() + left * 86400000).toISOString();
+    return forced === 'expired' ? { mode: 'expired', active: false, trial_days: days, ends: new Date(Date.now() - 86400000).toISOString(), days_left: 0, demo: true }
+      : { mode: 'trial', active: true, trial_days: days, ends: end, trial_end: end, days_left: left, demo: true };
   }
-  if (premCache && !force && Date.now() - premCache.at < 10 * 60000) return premCache.v;
-  const key = 'skd.prem.' + (A.state.user?.uid || '');
+  const c = premCache[feature];
+  if (c && !force && Date.now() - c.at < 10 * 60000) return c.v;
+  const key = 'skd.prem.' + (feature ? feature + '.' : '') + (A.state.user?.uid || '');
   try {
     const t = await A.idToken();
-    const r = await fetch(PREMIUM_API, { headers: { Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(PREMIUM_API + (feature ? `?f=${feature}` : ''), { headers: { Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(12000) });
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || 'no answer');
-    premCache = { at: Date.now(), v: d };
+    premCache[feature] = { at: Date.now(), v: d };
     try { localStorage.setItem(key, JSON.stringify(d)); } catch {}
     return d;
   } catch {
@@ -1734,7 +1744,7 @@ async function redeem(code) {
   const t = await A.idToken();
   const r = await fetch(PREMIUM_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ coupon: code }), signal: AbortSignal.timeout(15000) });
   const d = await r.json().catch(() => ({ error: 'No answer from the server.' }));
-  if (d.ok) premCache = { at: Date.now(), v: d };
+  if (d.ok) premCache = { '': { at: Date.now(), v: d } }; // a coupon unlocks every Premium page: ask the others again
   return d;
 }
 async function premAdmin(body) {
@@ -1751,7 +1761,7 @@ const termHelp = () => ({ T, A, data, hist, stkAll, esc, num, pct, tone, pd, fDa
 // the left side menu (Sagar 2026-11-16: "every tab should be in left hand side ... like sector scope"); '#' rows are group titles
 const NAV_G = [
   ['#', 'Watch'], ['', 'Stock watch', 'watch'], ['chart', 'Aastra Chart', 'candle'], ['screeners', 'Screeners', 'screen'], ['sectors', 'Groups', 'sector'], ['heatmap', 'Heatmap', 'heat'], ['discover', 'Discover', 'compass'],
-  ['#', 'Market'], ['premarket', 'Pre-market', 'sun'], ['market', 'Market', 'market'], ['funds', 'Mutual funds', 'funds'],
+  ['#', 'Market'], ['premarket', 'Pre-market', 'sun'], ['market', 'Market', 'market'], ['funds', 'Mutual funds', 'funds'], ['budget', 'Union Budget', 'budget'],
   ['#', 'Research'], ['equity', 'Research', 'search'], ['results', 'Results', 'file'], ['archive', 'Broker reports tracker', 'brief'], ['news', 'News', 'news'], ['research', 'Prop. Research', 'lab'],
   ['#', 'Learn'], ['library', 'Library', 'book'], ['insights', 'Insights', 'pen'], ['about', 'About us', 'link'],
   ['#', 'My portfolio'], ['portfolio', 'Portfolio X-ray', 'brief'],
@@ -1775,7 +1785,7 @@ function subTabs(r) {
 }
 const NAV = NAV_G.filter(([r]) => r !== '#');
 const route = () => navHash().replace(/^#\/?/, '');
-const VIEWS = { '': () => T.viewTerminal(termHelp()), reels: () => { location.href = '/reels/'; return ''; }, heatmap: () => T.viewHeatmap(termHelp()), discover: () => DC.viewDiscover(termHelp(), ''), rrg: () => { go('#/sectors/rrg', true); return ''; }, portfolio: () => DC.viewPortfolio(termHelp()), premarket: viewPremarket, market: viewMarket, screeners: () => T.viewTerminal(termHelp(), 'scan'), sectors: () => (route().split('/')[1] === 'rrg' ? viewGroupsRRG() : T.viewTerminal(termHelp(), 'groups')), funds: viewFunds, equity: viewEquity, stocks: () => { ui.eq.tab = 'companies'; return viewEquity(); }, results: viewResults, about: () => { after.push(() => LP.wireLanding()); return LP.landingHtml({ member: true, logo: LOGO, ic, google: GOOGLE }); }, resplus: () => RP.viewResPlus(termHelp(), route()), archive: () => AR.viewArchive(termHelp(), route()), news: viewNews, insights: viewInsights, admin: viewAdmin, research: viewResearch, library: viewLibrary };
+const VIEWS = { '': () => T.viewTerminal(termHelp()), reels: () => { location.href = '/reels/'; return ''; }, heatmap: () => T.viewHeatmap(termHelp()), discover: () => DC.viewDiscover(termHelp(), ''), rrg: () => { go('#/sectors/rrg', true); return ''; }, portfolio: () => DC.viewPortfolio(termHelp()), premarket: viewPremarket, market: viewMarket, screeners: () => T.viewTerminal(termHelp(), 'scan'), sectors: () => (route().split('/')[1] === 'rrg' ? viewGroupsRRG() : T.viewTerminal(termHelp(), 'groups')), funds: viewFunds, equity: viewEquity, stocks: () => { ui.eq.tab = 'companies'; return viewEquity(); }, results: viewResults, about: () => { after.push(() => LP.wireLanding()); return LP.landingHtml({ member: true, logo: LOGO, ic, google: GOOGLE }); }, resplus: () => RP.viewResPlus(termHelp(), route()), archive: () => AR.viewArchive(termHelp(), route()), budget: () => BG.viewBudget(termHelp()), news: viewNews, insights: viewInsights, admin: viewAdmin, research: viewResearch, library: viewLibrary };
 
 function shell() {
   const u = A.state.user;
@@ -1783,7 +1793,7 @@ function shell() {
   if (st) st.innerHTML = u ? subTabs(route()) : '';
   const topEl = document.querySelector('.top');
   if (topEl) document.documentElement.style.setProperty('--top-h', `${topEl.offsetHeight}px`);
-  $('#topnav').innerHTML = u ? [...NAV_G, ...(A.isAdmin() ? [['#', 'Admin'], ['admin', 'Admin', 'admin']] : [])].map(([r, l, i]) => (r === '#' ? `<p class="nv-g">${l}</p>` : `<a href="#/${r}" data-nav="${r}" title="${l}"${r === 'chart' ? ' data-intro-once' : ''}>${ic(i, 17)}<span>${l}</span>${r === 'discover' ? '<small class="nv-tag">Premium</small>' : ''}</a>`)).join('')
+  $('#topnav').innerHTML = u ? [...NAV_G, ...(A.isAdmin() ? [['#', 'Admin'], ['admin', 'Admin', 'admin']] : [])].map(([r, l, i]) => (r === '#' ? `<p class="nv-g">${l}</p>` : `<a href="#/${r}" data-nav="${r}" title="${l}"${r === 'chart' ? ' data-intro-once' : ''}>${ic(i, 17)}<span>${l}</span>${r === 'discover' ? '<small class="nv-tag">Premium</small>' : r === 'budget' ? '<small class="nv-tag">New</small>' : ''}</a>`)).join('')
     + `<button class="nv-tog" data-act="navTog" title="Narrow or wide menu" aria-label="Narrow or wide menu">${ic('side', 17)}<span>Narrow menu</span></button>` : '';
   document.body.classList.toggle('nav-mini', navMini());
   $('#me').innerHTML = u ? `<button class="me" data-act="menu" aria-label="Account">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc((u.name || '?')[0])}</i>`}</button>
@@ -2070,7 +2080,7 @@ window.addEventListener('beforeunload', (e) => { if (ui.edit?.dirty) { e.prevent
 // A tab left open for days (common on phones) never reloads on its own. When the reader comes back to
 // the tab, and every 10 minutes while it is open: new site code -> reload (unless they are typing);
 // new evening data -> redraw the page with it.
-const CODE = ['./', 'js/app.js', 'js/auth.js', 'js/dalal.js', 'js/charts.js', 'js/config.js', 'js/library.js', 'js/terminal.js', 'js/discover.js', 'js/resplus.js', 'js/archive.js', 'js/landing.js', 'js/motion.js', 'js/scan.js', 'css/scan.css', 'css/resplus.css', 'css/archive.css', 'css/landing.css', 'css/style.css', 'css/terminal.css', 'css/look_kit.css'];
+const CODE = ['./', 'js/app.js', 'js/auth.js', 'js/dalal.js', 'js/charts.js', 'js/config.js', 'js/library.js', 'js/terminal.js', 'js/discover.js', 'js/resplus.js', 'js/archive.js', 'js/budget.js', 'js/landing.js', 'js/motion.js', 'js/scan.js', 'css/scan.css', 'css/resplus.css', 'css/archive.css', 'css/landing.css', 'css/style.css', 'css/terminal.css', 'css/look_kit.css'];
 let codeSig = null;
 async function codeVersion() {
   // Cloudflare answers HEAD with 503. A GET with cache 'no-cache' asks "changed since my copy?" (If-None-Match):

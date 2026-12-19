@@ -1,0 +1,32 @@
+/* Aastra look over the tracker page (black + lime, Satoshi; same tokens as the site's css/neon.css). */
+:root {
+  --bg: #050505; --bg-2: #0A0A0A; --surface: #0F0F0F; --surface-2: #161616; --raise: #1C1C1C;
+  --ink: #F2F2EE; --ink-2: #D0D0C9; --muted: #8C8C86; --faint: #5E5E59;
+  --line: #1F1F1F; --line-2: #2C2C2C;
+  --accent: #D7F23A; --accent-ink: #141800; --accent-soft: rgba(215, 242, 58, .12); --accent-line: rgba(215, 242, 58, .45);
+  --sand: #FFB547; --sand-soft: rgba(255, 181, 71, .13);
+  --coral: #FF6B57; --coral-soft: rgba(255, 107, 87, .13);
+  --sky: #7DB4FF; --sky-soft: rgba(125, 180, 255, .12);
+  --pos: #9BE15D; --neg: #FF6B57;
+  --glow: none;
+  --serif: "Satoshi", "Segoe UI", system-ui, sans-serif;
+  --sans: "Satoshi", "Segoe UI", system-ui, sans-serif;
+  --mono: "Satoshi", "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="light"] {
+  --bg: #F6F6F1; --bg-2: #EFEFE8; --surface: #FFFFFF; --surface-2: #F3F3EC; --raise: #FFFFFF;
+  --ink: #141412; --ink-2: #33332E; --muted: #6E6E66; --faint: #A3A39A;
+  --line: #E4E4DB; --line-2: #D6D6CC;
+  --accent: #5E7A00; --accent-ink: #FFFFFF; --accent-soft: rgba(94, 122, 0, .10); --accent-line: rgba(94, 122, 0, .40);
+  --sand: #B36B00; --sand-soft: rgba(179, 107, 0, .10);
+  --coral: #D6402B; --coral-soft: rgba(214, 64, 43, .09);
+  --sky: #2F6FDB; --sky-soft: rgba(47, 111, 219, .09);
+  --pos: #2E8B1E; --neg: #D6402B;
+}
+html, body { background: transparent; }
+body { background-image: none; overflow: hidden; }
+/* inside the site page: the section bar is not sticky (the frame grows to its full height), no theme button */
+.top { position: static; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.top .k-theme { display: none; }
+.wrap { padding: 0 4px; }
+.brand-t, .hello, h1, h2 { font-weight: 700; letter-spacing: -.02em; }

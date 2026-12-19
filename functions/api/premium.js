@@ -13,6 +13,11 @@
 //   premium_coupons  code, days, max_uses (0 = any number), uses, valid_until, note, created, active
 //   premium_redeem   every redemption (code, uid, email, at, until)
 //   premium_tries    wrong coupon tries per account per day (10 a day, then wait)
+//   feature_access   uid, feature, email, name, trial_start, first_seen, last_seen, opens: a separate free look per page
+//
+// Union Budget page (Sagar 2026-12-19: "combine the budget tracker in aastrafinai, with a 10 days access after opening it"):
+//   GET  /api/premium?f=budget        10 days free from the member's first open of the Budget page (own start date,
+//                                     does not start or touch the Discover trial); a Premium coupon unlocks it too.
 import { json, cors, who, isAdmin, within } from '../../lib/hz_common.js';
 
 const TRIAL_DAYS = 60;
@@ -26,10 +31,13 @@ function tables(env) {
     D.prepare('CREATE TABLE IF NOT EXISTS premium_coupons (code TEXT PRIMARY KEY, days INTEGER, max_uses INTEGER DEFAULT 1, uses INTEGER DEFAULT 0, valid_until TEXT, note TEXT, created TEXT, active INTEGER DEFAULT 1)'),
     D.prepare('CREATE TABLE IF NOT EXISTS premium_redeem (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, uid TEXT, email TEXT, at TEXT, until TEXT)'),
     D.prepare('CREATE TABLE IF NOT EXISTS premium_tries (k TEXT PRIMARY KEY, n INTEGER, day TEXT)'),
+    D.prepare('CREATE TABLE IF NOT EXISTS feature_access (uid TEXT, feature TEXT, email TEXT, name TEXT, trial_start TEXT, first_seen TEXT, last_seen TEXT, opens INTEGER DEFAULT 0, PRIMARY KEY (uid, feature))'),
   ]).catch((e) => { ready = null; throw e; });
   return ready;
 }
 const trialDays = (env) => +(env.PREMIUM_TRIAL_DAYS || TRIAL_DAYS);
+// pages with their own free look, counted from the member's first open of that page
+const FEATURES = { budget: (env) => +(env.BUDGET_TRIAL_DAYS || 10) };
 const iso = (t) => new Date(t).toISOString();
 
 function state(row, env) {
@@ -57,6 +65,28 @@ async function access(env, user, touch) {
   return row;
 }
 
+function featState(row, feature, env) {
+  const now = Date.now();
+  const days = FEATURES[feature](env);
+  const trialEnd = Date.parse(row.trial_start) + days * DAY;
+  const until = row.premium_until ? Date.parse(row.premium_until) : 0;
+  const mode = until > now ? 'premium' : trialEnd > now ? 'trial' : 'expired';
+  const end = mode === 'premium' ? until : trialEnd;
+  return { feature, mode, active: mode !== 'expired', trial_days: days, trial_start: row.trial_start, trial_end: iso(trialEnd),
+    premium_until: row.premium_until || null, ends: iso(end), days_left: Math.max(0, Math.ceil((end - now) / DAY)) };
+}
+
+// the member's free look at one page: the start is written on the first open and never moved
+async function featAccess(env, user, feature) {
+  const D = env.DALAL_DB;
+  const now = new Date().toISOString();
+  await D.prepare('INSERT INTO feature_access (uid, feature, email, name, trial_start, first_seen, last_seen, opens) VALUES (?, ?, ?, ?, ?, ?, ?, 1) '
+    + 'ON CONFLICT(uid, feature) DO UPDATE SET last_seen = excluded.last_seen, opens = opens + 1, email = excluded.email')
+    .bind(user.uid, feature, user.email, user.name, now, now, now).run();
+  return D.prepare('SELECT f.*, p.premium_until FROM feature_access f LEFT JOIN premium_access p ON p.uid = f.uid WHERE f.uid = ? AND f.feature = ?')
+    .bind(user.uid, feature).first();
+}
+
 const clean = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
 function newCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -76,15 +106,25 @@ export async function onRequestGet({ request, env }) {
   try {
     await within(tables(env), 8000);
     const D = env.DALAL_DB;
+    const feature = new URL(request.url).searchParams.get('f');
+    if (feature) {
+      if (!FEATURES[feature]) return json({ error: 'unknown page' }, 400, origin);
+      // the owner's own account always sees the page (and is not counted)
+      if (isAdmin(user)) return json({ feature, mode: 'premium', active: true, owner: true, trial_days: FEATURES[feature](env), ends: iso(Date.now() + 3650 * DAY), days_left: 3650 }, 200, origin);
+      const row = await within(featAccess(env, user, feature), 8000);
+      return json(featState(row, feature, env), 200, origin);
+    }
     if (new URL(request.url).searchParams.get('admin')) {
       if (!isAdmin(user)) return json({ error: 'not allowed' }, 403, origin);
-      const [c, r, a, n] = await Promise.all([
+      const [c, r, a, n, f] = await Promise.all([
         D.prepare('SELECT * FROM premium_coupons ORDER BY created DESC LIMIT 300').all(),
         D.prepare('SELECT * FROM premium_redeem ORDER BY id DESC LIMIT 300').all(),
         D.prepare('SELECT * FROM premium_access ORDER BY first_seen DESC LIMIT 1000').all(),
         D.prepare('SELECT COUNT(*) AS n FROM premium_access').first(),
+        D.prepare('SELECT f.*, p.premium_until FROM feature_access f LEFT JOIN premium_access p ON p.uid = f.uid ORDER BY f.first_seen DESC LIMIT 1000').all(),
       ]);
-      return json({ coupons: c.results || [], redeemed: r.results || [], access: (a.results || []).map((x) => ({ ...x, ...state(x, env) })), total: n?.n || 0, trial_days: trialDays(env) }, 200, origin);
+      const features = (f.results || []).filter((x) => FEATURES[x.feature]).map((x) => ({ ...x, ...featState(x, x.feature, env) }));
+      return json({ coupons: c.results || [], redeemed: r.results || [], access: (a.results || []).map((x) => ({ ...x, ...state(x, env) })), total: n?.n || 0, trial_days: trialDays(env), features }, 200, origin);
     }
     const row = await within(access(env, user, true), 8000);
     return json(state(row, env), 200, origin);

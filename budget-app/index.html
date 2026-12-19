@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Union Budget 2027-28 Tracker | AASTRA FinAi</title>
+<meta name="robots" content="noindex">
+<script>
+// the site's own light / dark choice; outside the site page this copy sends the reader to /budget (10-day access is checked there)
+try{if(localStorage.getItem("skd_neon")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}
+if(window.top===window&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace("/budget");
+</script>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="look_kit.css?v=202612192338">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="styles.css?v=202612192338">
+<link rel="stylesheet" href="aastra.css?v=202612192338">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="19" rx="3" fill="var(--ink)"/><rect x="11" y="4" width="10" height="5" rx="1.5" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="3" y="14" width="26" height="3" fill="var(--accent)"/></svg>
+      </div>
+      <div>
+        <div class="brand-t">Budget Intelligence <em>Tracker</em></div>
+        <div class="brand-s">Union Budget 2027-28 · <span id="collectPill">loading…</span></div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#cal">Calendar</a><a href="#chatter">Chatter</a><a href="#expect">Expectations</a><a href="#gap">Govt vs market</a>
+      <a href="#room">Room</a><a href="#map">India map</a><a href="#record">On record</a><a href="#past">Past budgets</a>
+      <a href="#land">Market map</a><a href="#priced">Priced in</a><a href="#feed">Every story</a>
+    </nav>
+    <button class="k-theme" id="btTheme" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO: conversational read + countdown -->
+  <section class="hero">
+    <div class="hero-talk">
+      <div class="hello" id="hello">Hello.</div>
+      <div class="bubbles" id="bubbles"></div>
+      <div class="brief-meta" id="briefMeta"></div>
+    </div>
+    <div class="hero-clock">
+      <svg viewBox="0 0 200 200" class="ring" aria-label="days to the budget">
+        <circle cx="100" cy="100" r="84" class="ring-bg"/>
+        <circle cx="100" cy="100" r="84" class="ring-fg" id="ringFg"/>
+        <text x="100" y="98" class="ring-num" id="ringNum">..</text>
+        <text x="100" y="124" class="ring-lbl">days to go</text>
+      </svg>
+      <div class="clock-cap">Budget speech<br><b>Mon, 1 Feb 2027</b></div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <!-- CALENDAR -->
+  <section class="sec" id="cal">
+    <div class="sec-h"><h2>Where we are in the budget calendar</h2><p>Budget hints arrive in a fixed order. The highlighted step is now; under it is what to watch.</p></div>
+    <div class="card"><div id="calendar" class="cal"></div><div id="calWatch" class="cal-watch"></div></div>
+  </section>
+
+  <!-- CHATTER -->
+  <section class="sec" id="chatter">
+    <div class="sec-h"><h2>The chatter</h2><p>How much budget talk there is, day by day, and which topics are loudest right now.</p></div>
+    <div class="grid g-2-1">
+      <div class="card">
+        <div class="card-h"><h3>Budget stories per day</h3><span class="muted">last 60 days</span></div>
+        <div class="chart-box tall"><canvas id="cDaily"></canvas></div>
+        <div class="legend"><span><i style="background:var(--saffron)"></i>Talks about the budget directly</span><span><i style="background:var(--navy-2)"></i>Policy / tax / scheme context</span></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Loudest this week</h3><span class="muted">vs the week before</span></div>
+        <div id="leader" class="leader"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPECTATIONS -->
+  <section class="sec" id="expect">
+    <div class="sec-h"><h2>What we expect in the budget</h2><p>Each expectation shows how sure we are, how that has moved, and the checked stories behind it. Re-scored every 5 days; graded against the real budget on 1 February.</p></div>
+    <div id="preds" class="preds"></div>
+  </section>
+
+  <!-- GAP -->
+  <section class="sec" id="gap">
+    <div class="sec-h"><h2>What the government says vs what the market wants</h2><p>For each topic: stories where the government itself spoke (official or minister) against stories from industry, analysts and media. In 2026 the market loudly expected relief on capital-gains tax; the government had signalled nothing, and the budget raised STT instead. A long right-hand bar with an empty left side is that pattern.</p></div>
+    <div class="grid g-2-1">
+      <div class="card"><div class="chart-box xtall"><canvas id="cGap2"></canvas></div>
+        <div class="legend"><span><i style="background:var(--pos)"></i>Government: more support</span><span><i style="background:var(--neg)"></i>Government: cut / denial</span><span><i style="background:var(--saffron)"></i>Industry / analysts / media: want more</span><span><i style="background:var(--faint)"></i>Others: expect less</span></div></div>
+      <div class="card"><div class="card-h"><h3>Where the gap is widest</h3><span class="muted">wanted, not yet signalled</span></div><div id="gapList" class="leader"></div></div>
+    </div>
+  </section>
+
+  <!-- ROOM -->
+  <section class="sec" id="room">
+    <div class="sec-h"><h2>Room for giveaways</h2><p>Big tax cuts need fiscal room. These are the numbers that decide it, read automatically from the news as they are reported.</p></div>
+    <div class="grid g-1-2">
+      <div class="card"><div class="card-h"><h3>The read</h3></div><div id="roomRead" class="room-read"></div><div id="roomFacts" class="facts"></div></div>
+      <div class="card"><div class="card-h"><h3>Deficit and spending, % of the year's target</h3><span class="muted">as reported</span></div><div class="chart-box"><canvas id="cRoom"></canvas></div><div id="roomList" class="mini-list"></div></div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="sec" id="map">
+    <div class="sec-h"><h2>India map</h2><p>A stronger colour = more budget and policy news naming that state. Click a state for its stories. ₹ marks allocation / state-budget stories; a dotted purple outline marks states with assembly elections due in 2027 (pre-poll budgets tend to carry giveaways).</p></div>
+    <div class="grid g-map">
+      <div class="card map-card">
+        <div class="map-tools">
+          <div class="seg" id="mapDays"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="365">All</button></div>
+          <div class="map-legend" id="mapLegend"></div>
+        </div>
+        <div class="map-wrap"><svg id="indiaMap" class="india"></svg><div class="tip" id="mapTip"></div></div>
+        <div class="credit" id="mapCredit"></div>
+      </div>
+      <div class="card state-panel" id="statePanel">
+        <div class="empty-state">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <b>Pick a state</b>
+          <p>Click any state on the map to see what is being said about it: state budgets, central allocations, projects and schemes.</p>
+          <div id="stateTop" class="state-top"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORD -->
+  <section class="sec" id="record">
+    <div class="sec-h"><h2>On the record</h2><p>Found by code, without AI: what the government has formally said or decided, plus the special cases. An official "no proposal" counts more than fifty wish lists.</p></div>
+    <div class="tabs" id="recTabs"></div>
+    <div class="card"><div id="recList" class="timeline"></div></div>
+  </section>
+
+  <!-- SHIFTS -->
+  <section class="sec" id="shift">
+    <div class="sec-h"><h2>How the focus is shifting</h2><p>Each square is one topic in one week. A stronger colour = more stories. Read across a row to see a theme heating up or fading.</p></div>
+    <div class="card"><div id="heat" class="heat"></div></div>
+  </section>
+
+  <!-- PAST -->
+  <section class="sec" id="past">
+    <div class="sec-h"><h2>Past budgets, 2014-2026</h2><p>Top: how much of each budget speech went to each topic (keyword hits per 10,000 words of the official speech). Below: how the topic's stocks moved around each budget day.</p></div>
+    <div class="card"><div class="card-h"><h3>Share of the speech, by topic</h3><span class="muted">stronger colour = more words</span></div><div id="speechHeat" class="heat"></div></div>
+    <div class="grid g-1-2" style="margin-top:16px">
+      <div class="card"><div class="card-h"><h3>Topic</h3></div><select id="pastTopic" class="sel"></select><div id="pastAudit" class="audit"></div></div>
+      <div class="card"><div class="card-h"><h3>Stock moves around each budget</h3><span class="muted">median of linked stocks vs whole market</span></div><div class="chart-box tall"><canvas id="cPast"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- MARKET MAP -->
+  <section class="sec" id="land">
+    <div class="sec-h"><h2>Where it could land in the market</h2><p>Pick a topic: the industries and themes it touches, their largest listed companies, and how far those stocks have already moved since the first budget story on it. A small move with loud talk may mean the market has not caught up yet. It describes exposure; it is not a buy list.</p></div>
+    <div class="pills" id="topicPills"></div>
+    <div class="grid g-1-2">
+      <div class="card">
+        <div class="card-h"><h3>Moved since first heard</h3><span class="muted" id="pxAsof"></span></div>
+        <div class="chart-box tall"><canvas id="cGap"></canvas></div>
+        <div class="foot-note" id="gapNote"></div>
+      </div>
+      <div class="card" id="oppDetail"></div>
+    </div>
+  </section>
+
+  <!-- PRICED -->
+  <section class="sec" id="priced">
+    <div class="sec-h"><h2>What the market is pricing</h2><p>India VIX (fear gauge) with every budget day marked, and the move the Nifty options market is paying for. Before a budget, fear usually builds and then drops after the speech.</p></div>
+    <div class="grid g-2-1">
+      <div class="card"><div class="card-h"><h3>India VIX</h3><span class="muted">dashed lines = budget days</span></div><div class="chart-box tall"><canvas id="cVix"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Options-implied move</h3></div><div id="straddle" class="straddle"></div>
+        </div>
+    </div>
+  </section>
+
+  <!-- EDGE -->
+  <section class="sec" id="edge">
+    <div class="sec-h"><h2>Edge cases &amp; quiet hints</h2><p>Unusual or contrarian signals: an aside in a speech, an odd demand, a state move that could go national. Each is graded by who said it.</p></div>
+    <div class="grid g-2-1">
+      <div class="card"><div id="edgeList" class="timeline"></div></div>
+      <div class="card">
+        <div class="card-h"><h3>Who is talking</h3><span class="muted">checked signals</span></div>
+        <div class="chart-box"><canvas id="cTrust"></canvas></div>
+        <div class="ladder" id="ladder"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO / DIRECTION -->
+  <section class="sec">
+    <div class="grid g-1-1">
+      <div class="card">
+        <div class="card-h"><h3>Which way is it leaning?</h3><span class="muted">checked signals</span></div>
+        <div id="lean" class="lean"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Who is writing about it</h3><span class="muted">top publishers</span></div>
+        <div class="chart-box"><canvas id="cPubs"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEED -->
+  <section class="sec" id="feed">
+    <div class="sec-h"><h2>Every story</h2><p>The newest 2,000 budget stories the tracker kept, newest first. A CHECKED mark means the 5-day read checked it against the article's own words.</p></div>
+    <div class="filters card">
+      <input id="fQ" type="search" placeholder="Search: LTCG, solar, Odisha, defence…">
+      <select id="fTopic"><option value="">All topics</option></select>
+      <select id="fState"><option value="">All states</option></select>
+      <select id="fOnly"><option value="budget">Budget news</option><option value="signals">Checked signals only</option></select>
+      <span class="muted" id="fCount"></span>
+    </div>
+    <div id="feedList" class="feed"></div>
+    <button class="more" id="feedMore">Show more</button>
+  </section>
+
+  <footer class="foot" id="health"></footer>
+</main>
+
+<script src="addons.js?v=202612192338"></script>
+<script src="app.js?v=202612192338"></script>
+</body>
+</html>

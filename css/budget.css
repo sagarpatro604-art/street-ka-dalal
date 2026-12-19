@@ -1,0 +1,3 @@
+/* Union Budget page (js/budget.js, 19-Dec-2026): the tracker in a frame that grows to its full height */
+.bg-frame { display: block; width: 100%; height: 2400px; border: 0; background: transparent; color-scheme: normal; }
+.bg-note { margin-top: var(--sp-4, 16px); }
