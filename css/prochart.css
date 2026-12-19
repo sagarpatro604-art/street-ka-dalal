@@ -213,3 +213,33 @@
 }
 .pc-dlg input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 16px; height: 16px; min-width: 16px; margin: 0; padding: 0; border: 0; display: inline-block; accent-color: var(--pc-acc); vertical-align: middle; }
 .pc-ck2 > span { display: inline-flex; align-items: center; gap: var(--s-2); }
+
+/* round 3 (19-Dec-2026): symbol search on the chart and layouts of 2, 3 or 4 charts (TradingView's 'Select layout') */
+*:fullscreen:has(> .pc), *:fullscreen:has(> .pc-multi) { background: #0F0F0F; }
+[data-theme="light"] *:fullscreen:has(> .pc), [data-theme="light"] *:fullscreen:has(> .pc-multi) { background: #FFFFFF; }
+.pc-multi { display: grid; height: 100%; width: 100%; gap: 3px; background: #2A2E39; }
+[data-theme="light"] .pc-multi { background: #E0E3EB; }
+.pc-m2v { grid-template-columns: 1fr 1fr; }
+.pc-m2h { grid-template-rows: 1fr 1fr; }
+.pc-m3 { grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; }
+.pc-m3 > .pc-cell:first-child { grid-row: 1 / span 2; }
+.pc-m4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.pc-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.pc-cell.on::after { content: ''; position: absolute; inset: 0; border: 1px solid #2962FF; pointer-events: none; z-index: 5; }
+.pc-laym { width: 250px; padding-bottom: 4px; }
+.pc-layrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 0 8px 6px; }
+.pc .pc-lay { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: var(--r-sm); font-size: 10px; line-height: 1.2; text-align: center; color: var(--pc-mut); }
+.pc .pc-lay:hover { background: var(--pc-hov); color: var(--pc-ink); }
+.pc .pc-lay.on { color: var(--pc-acc); background: var(--pc-acc-soft); }
+.pc .pc-lsync { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 16px; text-align: left; }
+.pc .pc-lsync svg { width: 16px; height: 16px; border: 1px solid var(--pc-line); border-radius: 3px; color: var(--pc-acc); }
+.pc .pc-lsync:hover { background: var(--pc-hov); }
+.pc-ssq { width: 100%; margin-bottom: var(--s-2); }
+.pc-ssr { max-height: min(52vh, 420px); overflow: auto; margin: 0 calc(-1 * var(--s-5)); }
+.pc .pc-ssi { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 8px var(--s-5); text-align: left; border-top: 1px solid var(--pc-line); }
+.pc .pc-ssi b { font-weight: var(--fw-bold); }
+.pc .pc-ssi span { color: var(--pc-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .pc-ssi i { font-style: normal; font-size: 11px; color: var(--pc-mut); }
+.pc .pc-ssi:hover, .pc .pc-ssi.on { background: var(--pc-hov); }
+.pc-ssr .pc-fine { padding: 0 var(--s-5); }
+.pc-symbtn { display: inline-flex; align-items: center; gap: 6px; }

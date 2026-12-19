@@ -98,13 +98,9 @@ let ACTIVE = null;                                         // one live chart at 
 
 export function destroy() { if (ACTIVE) { ACTIVE.kill(); ACTIVE = null; } }
 
-// mount(el, sym, {onSwitch, fullHref}) draws the whole screen into el.
-// Other pages (Confluence Desk, 19-Dec-2026) may pass opt.load(sym) -> {d, o, h, l, c, v, res} instead of the site's
-// chart files, opt.lines = [{price, color, title}] for their own levels, opt.key to keep their settings apart.
-export async function mount(el, sym, opt = {}) {
-  destroy();
-  const me = { dead: false, kill() { this.dead = true; } };
-  ACTIVE = me;
+// one chart in el (mount() below decides between one chart and a layout)
+async function mountOne(el, sym, opt = {}) {
+  const me = { dead: false, sym, kill() { this.dead = true; } };
   el.innerHTML = '<div class="pc-wait">Loading chart</div>';
   let f;
   const getFile = opt.load || chartFile;
@@ -123,7 +119,7 @@ export async function mount(el, sym, opt = {}) {
 
   el.innerHTML = `<div class="pc ${opt.full ? 'pc-full' : ''}" tabindex="0">
     <div class="pc-top">
-      ${opt.brand || ''}${symBtn(sym, opt, `${f.s || sym} on NSE`)}
+      ${opt.brand || ''}${symBtn(sym, opt.onSym ? opt : { onSym: 1 }, `${f.s || sym} on NSE`)}
       <span class="pc-sep"></span>
       <span class="pc-tfs">${['D', 'W', 'M'].map((t) => `<button data-tf="${t}" title="${TFN[t][1]}">${t}</button>`).join('')}<button data-tf="${['D', 'W', 'M'].includes(S.tf) ? '' : S.tf}" class="pc-tfx" ${['D', 'W', 'M'].includes(S.tf) ? 'hidden' : ''}>${TFN[S.tf]?.[0] || ''}</button><button data-pc="tfm" class="pc-chev" title="Interval">${CHEV}</button></span>
       <div class="pc-menu" data-menu="tfm" hidden><p class="pc-fh">DAYS</p>${Object.entries(TFN).map(([k, [, l]]) => `<button data-tf="${k}">${l}</button>`).join('')}<p class="pc-mut pc-fine" style="padding:4px 16px">Minutes and hours need intraday prices (not on our chart yet).</p></div>
@@ -139,6 +135,8 @@ export async function mount(el, sym, opt = {}) {
       <button data-pc="undo" title="Undo (Ctrl+Z)">${svg('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}</button>
       <button data-pc="redo" title="Redo (Ctrl+Y)">${svg('M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3')}</button>
       <span class="pc-grow"></span>
+      <button data-pc="lay" title="Layout: 1, 2, 3 or 4 charts (opens full screen)">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button>
+      <div class="pc-menu pc-laym" data-menu="lay" hidden></div>
       <button data-pc="tree" title="Object tree and data window">${svg('M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2')}</button>
       <button data-pc="shot" title="Take a snapshot (picture of the chart)">${svg('M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7')}</button>
       <button data-pc="set" title="Chart settings">${svg('M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1c.6.5 1.3.9 2 1.2L10 21h4l.5-2.6c.7-.3 1.4-.7 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z')}</button>
@@ -347,6 +345,7 @@ export async function mount(el, sym, opt = {}) {
   // visible-range high / low lines and the scroll-to-latest button follow the visible bars
   function onRange() {
     if (!ch || !main) return;
+    if (opt.onTime && Date.now() > (me.qT || 0)) { const tr = ch.timeScale().getVisibleRange(); if (tr) opt.onTime(tr, me); }
     const r = ch.timeScale().getVisibleLogicalRange(), n = bars.length;
     rtBtn.hidden = !r || r.to >= n - 1;
     hl.forEach((x) => { try { main.removePriceLine(x); } catch { /* gone */ } }); hl = [];
@@ -618,6 +617,7 @@ export async function mount(el, sym, opt = {}) {
     legs.style.color = T.text;
   }
   function onMove(p) {
+    if (opt.onCross && Date.now() > (me.qT || 0)) opt.onCross(p?.time && p.point ? p.time : null, me);
     if (!p || p.logical == null || p.logical < 0 || p.logical >= view.length) legend(-1);
     else { const i = Math.round(p.logical); if (i !== lastIdx) legend(i); }
     if (placing && !free && p?.point) { const q = toPt(p.point.x, p.point.y); if (q) { placing.pts[placing.pts.length - 1] = q; dirty(); } }
@@ -941,7 +941,9 @@ export async function mount(el, sym, opt = {}) {
     const menu = root.querySelector('[data-menu="type"]');
     if (b.closest('.pc-ctx')) return;
     hideCtx();
-    if (b.dataset.tf) { root.querySelector('[data-menu="tfm"]').hidden = true; S.tf = b.dataset.tf; persist(); if (replay) replayStop(); build(false); return; }
+    if (b.dataset.lay) { root.querySelector('[data-menu="lay"]').hidden = true; opt.onLayout ? opt.onLayout(b.dataset.lay) : null; return; }
+    if (b.dataset.lsync) { opt.onLSync?.(b.dataset.lsync); root.querySelector('[data-menu="lay"]').innerHTML = layMenu(); return; }
+    if (b.dataset.tf) { root.querySelector('[data-menu="tfm"]').hidden = true; S.tf = b.dataset.tf; persist(); if (replay) replayStop(); build(false); opt.onTf?.(S.tf); return; }
     if (b.dataset.nv) { const v = b.dataset.nv; if (v === 'in') zoomBy(0.8); else if (v === 'out') zoomBy(1.25); else if (v === 'l') scrollBy(-10); else if (v === 'r') scrollBy(10); else if (v === 'rt') ch.timeScale().scrollToRealTime(); else resetView(); return; }
     if (b.dataset.cm) { const c = S.cmp.find((x) => x.s === b.closest('[data-cs]')?.dataset.cs); if (!c) return; if (b.dataset.cm === 'eye') c.hidden = !c.hidden; else S.cmp = S.cmp.filter((x) => x !== c); persist(); build(); return; }
     if (b.dataset.lg === 'fold') { S.legOff = !S.legOff; persist(); legend(lastIdx); return; }
@@ -972,7 +974,7 @@ export async function mount(el, sym, opt = {}) {
     closeFly();
     const tfm = root.querySelector('[data-menu="tfm"]');
     if (a === 'type' || a === 'tfm') { const m = a === 'type' ? menu : tfm, o = a === 'type' ? tfm : menu, r = b.getBoundingClientRect(); o.hidden = true; m.style.left = `${r.left}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; return; }
-    menu.hidden = true; tfm.hidden = true;
+    menu.hidden = true; tfm.hidden = true; if (a !== 'lay') root.querySelector('[data-menu="lay"]').hidden = true;
     if (a === 'tz') { const r = b.getBoundingClientRect(); showCtx(r.left, r.top - 4 - 190, timeItems()); return; }
     if (a === 'ind') indDialog();
     else if (a === 'undo') { if (undo.length) { redo.push(snap()); draws = JSON.parse(undo.pop()); sel = null; commit(); } }
@@ -983,11 +985,14 @@ export async function mount(el, sym, opt = {}) {
     else if (a === 'replay') { if (replay) replayStop(); else replayStart(); }
     else if (a === 'tree') toggleTree();
     else if (a === 'goto') gotoDialog();
-    else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else (opt.fsRoot || root).requestFullscreen?.(); }
-    else if (a === 'sym') opt.onSym?.();
+    else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else (opt.fsRoot || opt.host || el).requestFullscreen?.(); }
+    else if (a === 'sym') { if (opt.onSym) opt.onSym(); else symSearch(''); }
+    else if (a === 'lay') { const m = root.querySelector('[data-menu="lay"]'), r = b.getBoundingClientRect(); m.innerHTML = layMenu(); m.style.left = `${Math.max(8, r.right - 250)}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; }
     else if (a === 'clear') clearOpt('draw');
     else if (a === 'tv') opt.onSwitch?.('tv');
   });
+  // a press on the chart gives it the keyboard (typing then opens the symbol search, like TradingView)
+  root.addEventListener('pointerdown', (e) => { if (!e.target.closest('input,select,textarea,.pc-modal')) root.focus({ preventScroll: true }); });
   root.addEventListener('dblclick', (e) => { const u = e.target.closest('.pc-lg[data-u] .pc-nm') && e.target.closest('[data-u]')?.dataset.u; if (u) setDialog(u); });
   root.addEventListener('keydown', (e) => {
     if (!modal.hidden) { if (e.key === 'Escape') closeModal(); return; }
@@ -1007,6 +1012,7 @@ export async function mount(el, sym, opt = {}) {
     else if (e.shiftKey && e.key === 'ArrowRight' && replay && !replay.pick) { e.preventDefault(); replayStep(); }
     else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); scrollBy(e.key === 'ArrowLeft' ? -1 : 1); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); zoomBy(e.key === 'ArrowUp' ? 0.85 : 1.18); }   // plain up / down stay with the page's list
+    else if (!opt.onSym && !e.altKey && !e.ctrlKey && !e.metaKey && /^[a-zA-Z0-9]$/.test(e.key) && !placing) { e.preventDefault(); e.stopPropagation(); symSearch(e.key.toUpperCase()); }
     else if (e.altKey && 'thjvcf'.includes(e.key.toLowerCase())) { e.preventDefault(); setTool({ t: 'trend', h: 'hline', j: 'hray', v: 'vline', c: 'crossl', f: 'fib' }[e.key.toLowerCase()]); }
   });
   stage.addEventListener('pointerdown', onDown, true);
@@ -1023,7 +1029,7 @@ export async function mount(el, sym, opt = {}) {
   window.addEventListener('pointermove', onPMove, true);
   window.addEventListener('pointerup', onUp, true);
   document.addEventListener('click', docClick, true);
-  function docClick(e) { if (!e.target.closest?.('.pc-ctx')) hideCtx(); if (!root.contains(e.target)) { root.querySelector('[data-menu="type"]').hidden = true; root.querySelector('[data-menu="tfm"]').hidden = true; } if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
+  function docClick(e) { if (!e.target.closest?.('.pc-ctx')) hideCtx(); if (!root.contains(e.target)) { root.querySelector('[data-menu="lay"]').hidden = true; root.querySelector('[data-menu="type"]').hidden = true; root.querySelector('[data-menu="tfm"]').hidden = true; } if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
   // pop-out menu of a left-bar group (TradingView's flyout: section titles, icon, name, shortcut)
   function openFly(id, btn) {
     if (!fly.hidden && fly.dataset.id === id) { closeFly(); return; }
@@ -1065,6 +1071,47 @@ export async function mount(el, sym, opt = {}) {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   ro = new ResizeObserver(() => { dirty(); if (ch && lastIdx >= 0) legend(lastIdx); });
   ro.observe(stage);
+  /* ---------------- symbol search and layout (19-Dec-2026, Sagar: 'in full screen ... search the different company name, and multi stock screen') ---------------- */
+  function symSearch(q) {
+    openModal(`<div class="pc-dh"><h3>Symbol search</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <input class="pc-search pc-ssq" placeholder="Symbol or company name" aria-label="Symbol or company name" value="${esc(q)}" autocomplete="off" spellcheck="false">
+      <div class="pc-ssr"><p class="pc-mut pc-fine">Loading the list of NSE companies</p></div>`, (m, act, b) => { if (act === 'pick') { pickSym(b.dataset.s); return true; } });
+    const inp = modal.querySelector('.pc-ssq'), out = modal.querySelector('.pc-ssr');
+    inp.setSelectionRange(inp.value.length, inp.value.length);   // keep the letter typed on the chart
+    let rows = [], on = 0;
+    const paint = async () => {
+      const N = await symNames(opt), k = inp.value.trim().toUpperCase();
+      if (modal.hidden || !modal.contains(inp)) return;
+      const keys = Object.keys(N);
+      const score = (x) => { const n = (N[x] || '').toUpperCase(); if (x === k) return 0; if (x.startsWith(k)) return 1; if (n.startsWith(k)) return 2; if (n.split(/\s+/).some((w) => w.startsWith(k))) return 3; if (x.includes(k)) return 4; if (n.includes(k)) return 5; return 9; };
+      rows = k ? keys.map((x) => [x, score(x)]).filter(([, v]) => v < 9).sort((a, c) => a[1] - c[1] || a[0].localeCompare(c[0])).slice(0, 50).map(([x]) => x) : [];
+      on = Math.min(on, Math.max(0, rows.length - 1));
+      out.innerHTML = !k ? `<p class="pc-mut pc-fine">Type a symbol or a company name (${keys.length.toLocaleString('en-IN')} NSE companies). Enter opens the first one.</p>`
+        : rows.length ? rows.map((x, i) => `<button class="pc-ssi ${i === on ? 'on' : ''}" data-m="pick" data-s="${esc(x)}"><b>${esc(x)}</b><span>${esc(N[x] || '')}</span><i>NSE</i></button>`).join('')
+          : `<p class="pc-mut pc-fine">No NSE company matches "${esc(inp.value.trim())}".</p>`;
+      out.querySelector('.pc-ssi.on')?.scrollIntoView({ block: 'nearest' });
+    };
+    inp.addEventListener('input', () => { on = 0; paint(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); on = Math.max(0, Math.min(rows.length - 1, on + (e.key === 'ArrowDown' ? 1 : -1))); paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); const v = rows[on] || inp.value.trim().toUpperCase().replace(/^NSE:/, ''); if (/^[A-Z0-9&_-]{1,20}$/.test(v)) { closeModal(); pickSym(v); } }
+    });
+    paint();
+  }
+  function pickSym(s) { s = String(s || '').toUpperCase(); if (!s || s === sym) return; if (opt.onPick) opt.onPick(s, me); else mount(opt.host || el, s, opt); }
+  function layMenu() {
+    const L = layGet(opt), cur = L.n, sy = L.sync;
+    const it = (k, n) => `<button data-lay="${k}" class="pc-lay ${cur === k ? 'on' : ''}">${LAY_ICON[k]}<span>${n}</span></button>`;
+    const tg = (k, n) => `<button data-lsync="${k}" class="pc-lsync">${svg(sy[k] ? 'M5 12l5 5 9-11' : '', 16)}<span>${n}</span></button>`;
+    return `<p class="pc-fh">LAYOUT</p><div class="pc-layrow">${it('1', '1 chart')}${it('2v', '2 side by side')}${it('2h', '2 stacked')}${it('3', '3 charts')}${it('4', '4 charts')}</div>
+      <p class="pc-fh">SYNC IN LAYOUT</p>${tg('tf', 'Interval')}${tg('cross', 'Crosshair')}${tg('time', 'Date range')}
+      <p class="pc-mut pc-fine" style="padding:4px 16px 8px">Each chart has its own company: click its name or just type. Layouts open in full screen.</p>`;
+  }
+  // the layout manager drives these
+  me.setTf = (tf) => { if (!TFN[tf] || tf === S.tf) return; S.tf = tf; persist(); if (replay) replayStop(); build(false); };
+  me.cross = (t) => { if (!ch || !main) return; me.qT = Date.now() + 60; try { if (t == null) ch.clearCrosshairPosition(); else { const b = view.find((x) => x.t >= t) || view[view.length - 1]; if (b) ch.setCrosshairPosition(b.c, b.t, main); } } catch { /* other range */ } };
+  me.setTime = (r) => { if (!ch) return; me.qT = Date.now() + 250; try { ch.timeScale().setVisibleRange(r); } catch { /* outside data */ } };
+  me.root = root;
   function cleanup() {
     cancelAnimationFrame(raf); clearInterval(clkT); if (replay) clearInterval(replay.t); mo.disconnect(); ro?.disconnect();
     window.removeEventListener('pointermove', onPMove, true); window.removeEventListener('pointerup', onUp, true); ['mousemove', 'touchmove'].forEach((t) => window.removeEventListener(t, swallow, true)); document.removeEventListener('click', docClick, true); document.removeEventListener('keydown', docKey, true);
@@ -1076,6 +1123,77 @@ export async function mount(el, sym, opt = {}) {
   // live feed hook (not connected: no live prices on our chart for now, site rule of 23-Nov-2026)
   me.push = (bar) => { if (!bar?.t) return; const lastB = daily[daily.length - 1]; if (bar.t === lastB.t) Object.assign(lastB, bar); else if (bar.t > lastB.t) daily.push(bar); build(); };
   return me;
+}
+
+/* ---------------- one chart or a layout of 2, 3 or 4 (TradingView's 'Select layout', a paid-plan feature there) ---------------- */
+const LKEY = 'aastra_layout_v1';
+const LAY_N = { 1: 1, '2v': 2, '2h': 2, 3: 3, 4: 4 };
+const LAY_ICON = {
+  1: svg('M4 4h16v16H4z', 22), '2v': svg('M4 4h7v16H4zM13 4h7v16h-7z', 22), '2h': svg('M4 4h16v7H4zM4 13h16v7H4z', 22),
+  3: svg('M4 4h9v16H4zM15 4h5v7h-5zM15 13h5v7h-5z', 22), 4: svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 22),
+};
+function layGet(opt) { const all = load(LKEY, {}), L = all[opt.key || 'site'] || {}; return { n: LAY_N[L.n] ? String(L.n) : '1', syms: Array.isArray(L.syms) ? L.syms : [], sync: { tf: 1, cross: 1, time: 0, ...(L.sync || {}) } }; }
+function laySet(opt, L) { const all = load(LKEY, {}); all[opt.key || 'site'] = L; save(LKEY, all); }
+// company names for the search: the page may give its own (Confluence Desk: /api/names), else the site's stock list
+const NAMES = new Map();
+function symNames(opt) {
+  const k = opt.names ? 'page' : 'site';
+  if (!NAMES.has(k)) NAMES.set(k, (opt.names ? opt.names() : fetch('/data/stk/info.json').then((r) => r.json()).then((d) => Object.fromEntries(Object.entries(d).map(([x, v]) => [x, (v && v.n) || x]))))
+    .then((m) => m || {}).catch(() => { NAMES.delete(k); return {}; }));
+  return NAMES.get(k);
+}
+const fsIn = (el) => !!document.fullscreenElement && (document.fullscreenElement === el || document.fullscreenElement.contains(el));
+
+// mount(el, sym, {onSwitch, fullHref, load, lines, key, names}) draws the whole screen into el.
+// Other pages (Confluence Desk, 19-Dec-2026) may pass opt.load(sym) -> {d, o, h, l, c, v, res} instead of the site's
+// chart files, opt.lines = [{price, color, title}] for their own levels, opt.key to keep their settings apart,
+// opt.names() -> {SYM: company name} for the symbol search.
+export async function mount(el, sym, opt = {}) {
+  destroy();
+  const G = { dead: false, cells: [], kill() { this.dead = true; document.removeEventListener('fullscreenchange', onFs); this.cells.forEach((c) => c?.kill()); this.cells = []; } };
+  ACTIVE = G;
+  const host = el;
+  const L = layGet(opt), big = opt.full || fsIn(el), n = big ? LAY_N[L.n] : 1;
+  let wasBig = fsIn(el);
+  function onFs() { const now = fsIn(el); if (now === wasBig || G.dead) return; wasBig = now; if (LAY_N[layGet(opt).n] > 1 && !opt.full) mount(el, G.cells[0]?.sym || sym, opt); }
+  document.addEventListener('fullscreenchange', onFs);
+  const relay = (fn) => (v, from) => { const S2 = layGet(opt); if (!fn(S2.sync)) return; G.cells.forEach((c) => { if (c && c !== from && !c.dead) fn(S2.sync, c, v); }); };
+  const shared = {
+    ...opt, host,
+    onLayout(v) {
+      const S2 = layGet(opt); S2.n = v; laySet(opt, S2);
+      if (LAY_N[v] > 1 && !opt.full && !fsIn(el)) { (opt.fsRoot || el).requestFullscreen?.().catch(() => mount(el, G.cells[0]?.sym || sym, opt)); return; }   // onFs re-draws
+      mount(el, G.cells[0]?.sym || sym, opt);
+    },
+    onLSync(k) { const S2 = layGet(opt); S2.sync[k] = S2.sync[k] ? 0 : 1; laySet(opt, S2); },
+    onTf: relay((sy, c, v) => (c ? c.setTf(v) : sy.tf)),
+    onCross: relay((sy, c, v) => (c ? c.cross(v) : sy.cross)),
+    onTime: relay((sy, c, v) => (c ? c.setTime(v) : sy.time)),
+  };
+  if (n === 1) {
+    const c = await mountOne(el, sym, { ...shared, onTf: undefined, onCross: undefined, onTime: undefined });
+    if (G.dead) { c?.kill(); return G; }
+    G.cells = [c]; G.sym = sym; G.push = (bar) => c?.push?.(bar);
+    return G;
+  }
+  // layout: the first chart is the page's stock, the others keep the companies picked in them last time
+  el.innerHTML = `<div class="pc-multi pc-m${L.n}">${Array.from({ length: n }, (_, i) => `<div class="pc-cell" data-cell="${i}"></div>`).join('')}</div>`;
+  const syms = [sym, ...Array.from({ length: n - 1 }, (_, i) => L.syms[i + 1] || sym)];
+  const cellOpt = (i) => ({
+    ...shared, host: el, lines: i === 0 ? opt.lines : undefined, onSym: i === 0 ? opt.onSym : undefined, fullHref: undefined, brand: i === 0 ? opt.brand : '',
+    onSwitch: i === 0 ? opt.onSwitch : undefined, key: i === 0 ? opt.key : `${opt.key || 'site'}_c${i}`,
+    onPick(s, from) {
+      const S2 = layGet(opt); S2.syms[i] = s; laySet(opt, S2);
+      from?.kill(); const box = el.querySelector(`[data-cell="${i}"]`); if (!box) return;
+      mountOne(box, s, cellOpt(i)).then((c) => { if (G.dead) c?.kill(); else G.cells[i] = c; });
+    },
+  });
+  const cells = await Promise.all(syms.map((s, i) => mountOne(el.querySelector(`[data-cell="${i}"]`), s, cellOpt(i))));
+  if (G.dead) { cells.forEach((c) => c?.kill()); return G; }
+  G.cells = cells; G.sym = sym; G.push = (bar) => cells[0]?.push?.(bar);
+  el.querySelectorAll('.pc-cell').forEach((b) => b.addEventListener('pointerdown', () => { el.querySelectorAll('.pc-cell').forEach((x) => x.classList.toggle('on', x === b)); }, true));
+  el.querySelector('.pc-cell')?.classList.add('on');
+  return G;
 }
 
 /* ---------------- TradingView's own chart (the option): live BSE prices, all of TradingView's tools ---------------- */
