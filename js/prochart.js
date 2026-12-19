@@ -20,8 +20,8 @@
 // push(bar) is ready for a live feed once one is decided. Facts only, no buy / sell words.
 
 import * as LW from '../lib/lwc-5.4.0.mjs';
-import { IND, CATS, heikin, resample, sma, ema, wma } from './prochart_ind.js?v=20261219a';
-import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261219a';
+import { IND, CATS, heikin, resample, sma, ema, wma } from './prochart_ind.js?v=20261219c';
+import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261219c';
 
 const CHART_URL = 'https://raw.githubusercontent.com/sagarpatro604-art/street-ka-dalal/charts/c/';
 const KEY = 'aastra_pro_v1', DKEY = 'aastra_draw_v1';
@@ -29,14 +29,14 @@ const TFD = { D: 1, W: 5, M: 21, '3M': 63, '6M': 126, '12M': 252 };   // trading
 const CAL = { D: 1.45, W: 7, M: 30.44, '3M': 91.3, '6M': 182.6, '12M': 365.2 };   // calendar days per bar
 const TFN = { D: ['1D', '1 day'], W: ['1W', '1 week'], M: ['1M', '1 month'], '3M': ['3M', '3 months'], '6M': ['6M', '6 months'], '12M': ['12M', '12 months'] };
 // TradingView's list order; the ones that need intraday, tick or brick data are not offered (NSE daily closes only)
-const TYPES = [['bars', 'Bars'], ['candles', 'Candles'], ['hollow', 'Hollow candles'], ['line', 'Line'], ['markers', 'Line with markers'], ['step', 'Step line'], ['area', 'Area'], ['hlc', 'HLC area'], ['baseline', 'Baseline'], ['cols', 'Columns'], ['hilo', 'High-low'], ['ha', 'Heikin Ashi']];
-const LINEY = ['line', 'markers', 'step', 'area', 'baseline', 'cols'];
+const TYPES = [['bars', 'Bars'], ['candles', 'Candles'], ['hollow', 'Hollow candles'], ['volc', 'Volume candles'], ['line', 'Line'], ['markers', 'Line with markers'], ['step', 'Step line'], ['area', 'Area'], ['hlc', 'HLC area'], ['baseline', 'Baseline'], ['cols', 'Columns'], ['hilo', 'High-low'], ['ha', 'Heikin Ashi'], ['renko', 'Renko'], ['lbreak', 'Line break'], ['kagi', 'Kagi'], ['pnf', 'Point & figure']];
+const LINEY = ['line', 'markers', 'step', 'area', 'baseline', 'cols', 'kagi'];
 const PAL = ['#00BCD4', '#E91E63', '#8BC34A', '#FFEB3B', '#9575CD', '#FF7043'];
 // Settings window defaults = TradingView's own (read from its Settings window with REA on 19-Dec-2026)
 const CFG = () => ({ prev: false, body: true, bUp: '', bDn: '', border: false, oUp: '', oDn: '', wick: true, wUp: '', wDn: '', prec: 'def', tz: 'IST',
   title: true, titleMode: 'sym', vals: true, chgVals: true, volSL: false, dayChg: false, iTitles: true, iInputs: true, iValues: true, iBg: false,
   lastLbl: true, lastLine: true, hiLo: false, indLbl: true, dow: true, dfmt: 'dmy', left: false,
-  bgType: 'solid', bg: '', bg2: '', vGrid: true, hGrid: true, gridC: '', crossC: '', wm: false, sTxt: '', sFs: 12, nav: 'hover', mTop: 10, mBot: 8, mRight: 10,
+  bgType: 'solid', bg: '', bg2: '', vGrid: true, hGrid: true, gridC: '', crossC: '', wm: false, sTxt: '', sFs: 12, nav: 'hover', mTop: 10, mBot: 8, mRight: 10, box: 0, rev: 3, lbn: 3,
   evRes: true });
 const CHEV = '<svg viewBox="0 0 6 10" width="6" height="10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 1l4 4-4 4"/></svg>';
 
@@ -61,28 +61,108 @@ const theme = () => (isLight()
 const alpha = (hex, a) => { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 const fileCache = new Map();
+// c/<SYM>.json = the recent 2 to 3 years, h/<SYM>.json = the older candles back to 2014 (19-Dec-2026: a weekly or
+// monthly EMA 200 needs the whole history, as on TradingView). A stock with no h file simply starts later.
 async function chartFile(sym) {
   if (fileCache.has(sym)) return fileCache.get(sym);
-  const r = await fetch(`${CHART_URL}${encodeURIComponent(sym)}.json?d=${new Date().toISOString().slice(0, 13)}`);
+  const q = `${encodeURIComponent(sym)}.json?d=${new Date().toISOString().slice(0, 13)}`;
+  const hist = fetch(CHART_URL.replace(/c\/$/, 'h/') + q).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const r = await fetch(`${CHART_URL}${q}`);
   if (!r.ok) throw new Error('no chart');
-  const d = await r.json();
+  const d = await r.json(), h = await hist;
+  if (h?.d?.length && d.d?.length && h.d[h.d.length - 1] < d.d[0]) {
+    ['d', 'o', 'h', 'l', 'c', 'v'].forEach((k) => { d[k] = [...(h[k] || []), ...(d[k] || [])]; });
+    d.res = [...(h.res || []), ...(d.res || [])]; d.d0 = h.d0;
+  }
   fileCache.set(sym, d);
   return d;
 }
 const toDaily = (f) => f.d.map((t, i) => ({ t, o: f.o[i], h: f.h[i], l: f.l[i], c: f.c[i], v: f.v[i] || 0 })).filter((x) => x.c != null && x.h != null);
 
-// D / W / M from prochart_ind.resample; 3M / 6M / 12M = calendar quarters, half years, years built from the months
+// Intervals: D / W / M from prochart_ind.resample; N days / N weeks = N bars joined from the first bar on;
+// N months = calendar blocks (3M quarters, 6M halves, 12M years, as on TradingView). TradingView's 'Add custom
+// interval' (19-Dec-2026) keeps N days / weeks / months here; seconds, minutes, hours and ranges need intraday prices.
+const tfParse = (tf) => { const m = /^(\d*)([DWM])$/.exec(tf || ''); return m ? { n: +(m[1] || 1), u: m[2] } : null; };
+const UNIT = { D: ['day', 'days'], W: ['week', 'weeks'], M: ['month', 'months'] };
+const TFC = 'aastra_tf_v1';
+function tfReg(k) {
+  const p = tfParse(k); if (!p || TFN[k]) return !!p;
+  TFN[k] = [k, `${p.n} ${UNIT[p.u][p.n === 1 ? 0 : 1]}`]; TFN[k].custom = true;
+  TFD[k] = p.n * { D: 1, W: 5, M: 21 }[p.u]; CAL[k] = p.n * { D: 1.45, W: 7, M: 30.44 }[p.u];
+  return true;
+}
+const tfList = () => Object.keys(TFN).sort((a, b) => { const x = tfParse(a), y = tfParse(b); return 'DWM'.indexOf(x.u) - 'DWM'.indexOf(y.u) || x.n - y.n; });
 function resampleX(d, tf) {
-  if (!['3M', '6M', '12M'].includes(tf)) return resample(d, tf);
-  const k = parseInt(tf, 10), out = [];
-  let cur = null, ck = '';
-  resample(d, 'M').forEach((x) => {
-    const key = `${x.t.slice(0, 4)}-${Math.floor((+x.t.slice(5, 7) - 1) / k)}`;
-    if (key !== ck) { cur = { ...x }; out.push(cur); ck = key; return; }
-    cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cur.v += x.v; cur.last = x.last;
+  const p = tfParse(tf) || { n: 1, u: 'D' };
+  if (p.n === 1) return resample(d, p.u);
+  const out = [];
+  let cur = null, ck = null;
+  const base = p.u === 'D' ? d : resample(d, p.u);
+  base.forEach((x, i) => {
+    const key = p.u === 'M' ? Math.floor((+x.t.slice(0, 4) * 12 + (+x.t.slice(5, 7) - 1)) / p.n) : Math.floor(i / p.n);
+    if (key !== ck) { cur = { ...x, last: x.last || x.t }; out.push(cur); ck = key; return; }
+    cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cur.v += x.v; cur.last = x.last || x.t;
   });
   return out;
 }
+// Renko, Line break, Kagi, Point & figure (TradingView's defaults: box = ATR(14), reversal 3 boxes, 3 lines).
+// They are built from the closes of the chosen interval and keep only the days that made a new brick / line / column,
+// so each item carries the date it was completed; its volume is the volume of the days it covers.
+function atr14(b) { let a = null; for (let i = 1; i < b.length; i++) { const tr = Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c)); a = a == null ? tr : (a * 13 + tr) / 14; } return a || (b[b.length - 1]?.c || 1) * 0.02; }
+const boxOf = (b, C) => (+C.box > 0 ? +C.box : Math.max(0.05, +atr14(b).toPrecision(2)));
+const rnd = (v) => Math.round(v * 1e6) / 1e6;
+export function derive(b, type, C) {
+  if (b.length < 2) return b;
+  const bx = boxOf(b, C), out = [];
+  if (type === 'renko') {
+    let hi = rnd(Math.round(b[0].c / bx) * bx), lo = hi;
+    b.forEach((x) => {
+      let o = null, c = null, n = 0;
+      while (x.c >= hi + bx) { if (o == null) o = hi; hi = rnd(hi + bx); lo = rnd(hi - bx); c = hi; n++; }
+      while (x.c <= lo - bx) { if (o == null) o = lo; lo = rnd(lo - bx); hi = rnd(lo + bx); c = lo; n++; }
+      if (n) out.push({ t: x.t, o, c, h: Math.max(o, c), l: Math.min(o, c), n, bx });
+    });
+  } else if (type === 'lbreak') {
+    const N = Math.max(1, Math.min(10, +C.lbn || 3));
+    let i0 = b.findIndex((x) => x.c !== x.o); if (i0 < 0) i0 = 0;
+    out.push({ t: b[i0].t, o: b[i0].o, c: b[i0].c });
+    for (let i = i0 + 1; i < b.length; i++) {
+      const x = b[i], L = out[out.length - 1], up = L.c >= L.o, rec = out.slice(-N), hiN = Math.max(...rec.map((q) => Math.max(q.o, q.c))), loN = Math.min(...rec.map((q) => Math.min(q.o, q.c)));
+      if (up ? x.c > L.c : x.c < L.c) out.push({ t: x.t, o: L.c, c: x.c });
+      else if (up ? x.c < loN : x.c > hiN) out.push({ t: x.t, o: L.o, c: x.c });
+    }
+    out.forEach((q) => { q.h = Math.max(q.o, q.c); q.l = Math.min(q.o, q.c); });
+  } else if (type === 'kagi') {
+    const r = bx; let cur = { t: b[0].t, o: b[0].c, c: b[0].c }, dir = 0;
+    for (let i = 1; i < b.length; i++) {
+      const x = b[i];
+      if (!dir) { if (Math.abs(x.c - cur.o) >= r) { dir = x.c > cur.o ? 1 : -1; cur.c = x.c; cur.t = x.t; } continue; }
+      if (dir > 0 ? x.c > cur.c : x.c < cur.c) { cur.c = x.c; cur.t = x.t; }
+      else if (Math.abs(cur.c - x.c) >= r) { out.push(cur); cur = { t: x.t, o: cur.c, c: x.c }; dir = -dir; }
+    }
+    out.push(cur);
+    // yang (up colour) once a line passes the last shoulder, yin (down colour) once it breaks the last waist
+    let yang = out[0].c >= out[0].o, sh = -Infinity, wa = Infinity;
+    out.forEach((q) => { if (q.c > q.o) { if (q.c > sh && sh > -Infinity) yang = true; sh = q.c; } else { if (q.c < wa && wa < Infinity) yang = false; wa = q.c; } q.yang = yang; q.h = Math.max(q.o, q.c); q.l = Math.min(q.o, q.c); });
+  } else if (type === 'pnf') {
+    const rv = Math.max(1, Math.min(10, +C.rev || 3)), up = (v) => rnd(Math.floor(v / bx + 1e-9) * bx), dn = (v) => rnd(Math.ceil(v / bx - 1e-9) * bx);
+    const ref = up(b[0].c); let col = null;
+    b.forEach((x) => {
+      if (!col) { if (x.c >= ref + bx) col = { t: x.t, dir: 1, lo: ref, hi: up(x.c) }; else if (x.c <= ref - bx) col = { t: x.t, dir: -1, hi: ref, lo: dn(x.c) }; return; }
+      if (col.dir > 0) { if (up(x.c) > col.hi) { col.hi = up(x.c); col.t = x.t; } else if (x.c <= col.hi - rv * bx) { out.push(col); col = { t: x.t, dir: -1, hi: rnd(col.hi - bx), lo: dn(x.c) }; } }
+      else if (dn(x.c) < col.lo) { col.lo = dn(x.c); col.t = x.t; } else if (x.c >= col.lo + rv * bx) { out.push(col); col = { t: x.t, dir: 1, lo: rnd(col.lo + bx), hi: up(x.c) }; }
+    });
+    if (col) out.push(col);
+    out.forEach((q) => { q.o = q.dir > 0 ? q.lo : q.hi; q.c = q.dir > 0 ? q.hi : q.lo; q.h = q.hi; q.l = q.lo; q.bx = bx; });
+  }
+  if (!out.length) return b.slice(-1);
+  // volume of the days each item covers
+  let j = 0;
+  out.forEach((q) => { let v = 0; while (j < b.length && b[j].t <= q.t) v += b[j++].v || 0; q.v = v; q.last = q.t; });
+  out.box = bx;
+  return out;
+}
+const DERIVED = ['renko', 'lbreak', 'kagi', 'pnf'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // TradingView's date formats (Settings > Scales and lines > Date format)
 function fmtDate(t, fmt, dow) {
@@ -92,6 +172,26 @@ function fmtDate(t, fmt, dow) {
 }
 const DFMTS = [['dmy', "29 Sep '97"], ['dmy4', '29 Sep 1997'], ['mdy', 'Sep 29, 1997'], ['iso', '1997-09-29'], ['num', '29-09-1997']];
 const ITPL = 'aastra_ind_tpl_v1';
+// Favorites (TradingView's star on every drawing tool, interval, chart type and indicator; REA click-through and
+// Sagar's own TradingView layout, 19-Dec-2026): kept per browser for every Aastra chart on the page.
+//   tools -> the floating Favorites toolbar (drag it by its grip; the star button at the foot of the left bar shows / hides it)
+//   tfs / types -> buttons in the top bar; inds -> 'Favorites' in the Indicators window and the menu beside Indicators
+const FKEY = 'aastra_fav_v1';
+const favGet = () => ({ tools: [], tfs: ['D', 'W', 'M'], types: [], inds: [], bar: true, pos: null, ...load(FKEY, {}) });
+const favSet = (F) => { save(FKEY, F); window.dispatchEvent(new Event('aastra-fav')); };
+const STAR = (on) => `<svg viewBox="0 0 18 18" width="18" height="18"><path d="M9 2.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L9 13l-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="${on ? '#FFCA3B' : 'none'}" stroke="${on ? '#FFCA3B' : 'currentColor'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const starBtn = (kind, k, on) => `<button class="pc-star ${on ? 'on' : ''}" data-fav="${kind}:${esc(k)}" title="${on ? 'Remove from favorites' : 'Add to favorites'}" aria-label="${on ? 'Remove from favorites' : 'Add to favorites'}">${STAR(on)}</button>`;
+load(TFC, []).forEach(tfReg);
+const tfShort = (k) => (/^1[DWM]$/.test(TFN[k]?.[0] || '') ? k : TFN[k]?.[0] || k);
+// chart type icons for the favorites in the top bar (our own drawings of TradingView's look)
+const TYPE_IC = {
+  bars: 'M7 4v16M4 8h3M7 15h3M17 3v15M14 6h3M17 13h3', candles: 'M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4z',
+  hollow: 'M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4z', line: 'M3 17l5-6 4 3 8-9', markers: 'M3 17l5-6 4 3 8-9M8 11h.01M12 14h.01',
+  step: 'M3 17h5v-6h4v3h4V6h5', area: 'M3 17l5-6 4 3 8-9v15H3z', hlc: 'M3 12l5-5 4 3 8-6M3 18l5-4 4 2 8-5', baseline: 'M3 12h18M3 9l4 6 4-8 4 9 6-5',
+  cols: 'M5 13h3v7H5zM10.5 9h3v11h-3zM16 5h3v15h-3z', hilo: 'M7 5v12M17 8v10M5 5h4M5 17h4M15 8h4M15 18h4', ha: 'M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4zM12 10h.01',
+  renko: 'M3 16h4v4H3zM7 12h4v4H7zM11 8h4v4h-4zM15 12h4v4h-4z', volc: 'M5 4v4M5 16v4M3 8h4v8H3zM14 3v5M14 14v7M10 8h8v6h-8z', lbreak: 'M4 14h3v6H4zM8 8h3v6H8zM12 4h3v4h-3zM16 6h3v8h-3z',
+  kagi: 'M4 18V9h4v6h4V5h4v9h4', pnf: 'M5 6l3 3M8 6l-3 3M5 12l3 3M8 12l-3 3M15 9a2 2 0 1 0 .01 0M15 15a2 2 0 1 0 .01 0',
+};
 
 /* ======================================================================================================== */
 let ACTIVE = null;                                         // one live chart at a time (the screen shows one)
@@ -121,21 +221,24 @@ async function mountOne(el, sym, opt = {}) {
     <div class="pc-top">
       ${opt.brand || ''}${symBtn(sym, opt.onSym ? opt : { onSym: 1 }, `${f.s || sym} on NSE`)}
       <span class="pc-sep"></span>
-      <span class="pc-tfs">${['D', 'W', 'M'].map((t) => `<button data-tf="${t}" title="${TFN[t][1]}">${t}</button>`).join('')}<button data-tf="${['D', 'W', 'M'].includes(S.tf) ? '' : S.tf}" class="pc-tfx" ${['D', 'W', 'M'].includes(S.tf) ? 'hidden' : ''}>${TFN[S.tf]?.[0] || ''}</button><button data-pc="tfm" class="pc-chev" title="Interval">${CHEV}</button></span>
-      <div class="pc-menu" data-menu="tfm" hidden><p class="pc-fh">DAYS</p>${Object.entries(TFN).map(([k, [, l]]) => `<button data-tf="${k}">${l}</button>`).join('')}<p class="pc-mut pc-fine" style="padding:4px 16px">Minutes and hours need intraday prices (not on our chart yet).</p></div>
+      <span class="pc-tfs"></span>
+      <div class="pc-menu pc-favm" data-menu="tfm" hidden></div>
       <span class="pc-sep"></span>
       <button data-pc="cmp" title="Compare or add symbol">${svg('M12 4v16M4 12h16', 18)}</button>
       <span class="pc-sep"></span>
-      <span class="pc-dd"><button data-pc="type" title="Chart type">${svg('M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4z')}<span class="pc-tname"></span></button><div class="pc-menu" data-menu="type" hidden>${TYPES.map(([k, l]) => `<button data-type="${k}">${l}</button>`).join('')}</div></span>
+      <span class="pc-dd"><button data-pc="type" title="Chart type">${svg('M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4z')}<span class="pc-tname"></span></button><div class="pc-menu pc-favm" data-menu="type" hidden></div></span><span class="pc-ftypes"></span>
       <span class="pc-sep"></span>
-      <button data-pc="ind" class="pc-wide" title="Indicators">${svg('M3 17c3-8 5-8 7-3s4 5 7-5M18 6h4M20 4v4')}<span>Indicators</span></button>
+      <button data-pc="ind" class="pc-wide" title="Indicators, metrics, and strategies (/)">${svg('M3 17c3-8 5-8 7-3s4 5 7-5M18 6h4M20 4v4')}<span>Indicators</span></button><button data-pc="indfav" class="pc-chev2" title="Favorite indicators and indicators templates">${CHEV}</button>
+      <div class="pc-menu pc-indfm" data-menu="indfav" hidden></div>
       <span class="pc-sep"></span>
       <button data-pc="replay" class="pc-wide" title="Bar replay: pick a day, then play the bars forward one by one">${svg('M5 5v14M9 6l10 6-10 6z')}<span>Replay</span></button>
       <span class="pc-sep"></span>
       <button data-pc="undo" title="Undo (Ctrl+Z)">${svg('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}</button>
       <button data-pc="redo" title="Redo (Ctrl+Y)">${svg('M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3')}</button>
       <span class="pc-grow"></span>
-      <button data-pc="lay" title="Layout: 1, 2, 3 or 4 charts (opens full screen)">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button>
+      <button data-pc="mlay" class="pc-chev2" title="Manage layouts">${svg('M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', 18)}</button>
+      <div class="pc-menu" data-menu="mlay" hidden></div>
+      <button data-pc="lay" title="Layout setup: 1 to 16 charts (opens full screen)">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button>
       <div class="pc-menu pc-laym" data-menu="lay" hidden></div>
       <button data-pc="tree" title="Object tree and data window">${svg('M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2')}</button>
       <button data-pc="shot" title="Take a snapshot (picture of the chart)">${svg('M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7')}</button>
@@ -151,6 +254,7 @@ async function mountOne(el, sym, opt = {}) {
         <div class="pc-rp" hidden></div>
       </div>
       <div class="pc-tree" hidden></div>
+      <div class="pc-favbar" hidden></div>
     </div>
     <div class="pc-bot">
       <span class="pc-ranges">${[['1M', 1], ['3M', 3], ['6M', 6], ['YTD', 'y'], ['1Y', 12], ['3Y', 36], ['5Y', 60], ['All', 0]].map(([l, m]) => `<button data-rg="${m}">${l}</button>`).join('')}</span>
@@ -178,14 +282,56 @@ async function mountOne(el, sym, opt = {}) {
       + tb('ruler', 'Measure (Shift + click on the chart)', ICONS.measure) + tb('zoom', 'Zoom in (drag over the bars to zoom)', ICONS.zoom) + hr
       + grp('magnet', tb('', 'Magnet mode snaps drawings placed near price bars to the closest open, high, low or close', S.magMode === 2 ? ICONS.magnet2 : ICONS.magnet, 'data-tg="magnet"'), 'Magnets')
       + tb('', 'Keep drawing (tool stays on after each drawing)', ICONS.keep, 'data-tg="keep"')
-      + tb('', 'Lock all drawings', S.lock ? ICONS.lock : ICONS.unlock, 'data-tg="lock"')
+      + grp('lock', tb('', S.lock ? 'Unlock all drawings' : 'Lock all drawings', S.lock ? ICONS.lock : ICONS.unlock, 'data-tg="lock"'), 'Lock options')
       + grp('hide', tb('', S.hide ? 'Show all drawings' : 'Hide all drawings', S.hide ? ICONS.eyeoff : ICONS.eye, 'data-tg="hide"'), 'Hide options') + hr
-      + grp('remove', tb('', `Remove drawings on ${sym}`, ICONS.trash, 'data-pc="clear"'), 'Remove options');
+      + grp('remove', tb('', `Remove drawings on ${sym}`, ICONS.trash, 'data-pc="clear"'), 'Remove options')
+      + `<span class="pc-grow2"></span><button class="pc-tb ${favGet().bar && favGet().tools.length ? 'on' : ''}" data-pc="favbar" title="${favGet().bar ? 'Hide Favorite Drawing Tools Toolbar' : 'Show Favorite Drawing Tools Toolbar'}">${ICONS.star}</button>`;
+  }
+  // top bar: starred intervals (plus the current one when it is not starred), starred chart types
+  function tfBar() {
+    const F = favGet(), fav = tfList().filter((k) => F.tfs.includes(k));
+    return fav.map((t) => `<button data-tf="${t}" title="${esc(TFN[t][1])}">${esc(tfShort(t))}</button>`).join('')
+      + (fav.includes(S.tf) ? '' : `<button data-tf="${S.tf}" class="pc-tfx" title="${esc(TFN[S.tf]?.[1] || '')}">${esc(tfShort(S.tf))}</button>`)
+      + `<button data-pc="tfm" class="pc-chev" title="Chart interval">${CHEV}</button>`;
+  }
+  function tfMenu() {
+    const F = favGet(), row = (k) => `<div class="pc-fir"><button data-tf="${k}" class="${k === S.tf ? 'on' : ''}">${esc(TFN[k][1])}</button>${TFN[k].custom ? `<button class="pc-xbtn" data-tfdel="${k}" title="Remove">${svg('M6 6l12 12M18 6L6 18', 12)}</button>` : ''}${starBtn('tf', k, F.tfs.includes(k))}</div>`;
+    return `<button data-pc="tfadd" class="pc-addint">Add custom interval…</button><p class="pc-fh">DAYS</p>${tfList().map(row).join('')}<p class="pc-mut pc-fine" style="padding:4px 16px">Ticks, seconds, minutes, hours and ranges need intraday prices (not on our chart: NSE daily closes only).</p>`;
+  }
+  function typeMenu() {
+    const F = favGet();
+    return TYPES.map(([k, l]) => `<div class="pc-fir"><button data-type="${k}" class="pc-tyi ${k === S.type ? 'on' : ''}">${svg(TYPE_IC[k] || TYPE_IC.candles, 18)}<span>${esc(l)}</span></button>${starBtn('type', k, F.types.includes(k))}</div>`).join('');
+  }
+  function favTypes() { const F = favGet(); return TYPES.filter(([k]) => F.types.includes(k)).map(([k, l]) => `<button data-type="${k}" class="${k === S.type ? 'on' : ''}" title="${esc(l)}">${svg(TYPE_IC[k] || TYPE_IC.candles)}</button>`).join(''); }
+  function indFavMenu(tab = 'ind') {
+    const F = favGet(), t = tplAll(), ks = Object.keys(t);
+    const body = tab === 'ind'
+      ? (F.inds.filter((k) => IND[k]).map((k) => `<button data-addind="${k}">${esc(IND[k].name)}</button>`).join('') || '<p class="pc-mut pc-fine" style="padding:8px 16px">No favorite indicators added yet. Press the star beside an indicator in the Indicators window.</p>')
+      : (ks.map((k) => `<button data-tpla="${esc(k)}">${esc(k)} <small class="pc-mut">${t[k].length}</small></button>`).join('') || '<p class="pc-mut pc-fine" style="padding:8px 16px">No templates yet (Indicators window, Templates).</p>');
+    return `<div class="pc-ftabs"><button data-ift="ind" class="${tab === 'ind' ? 'on' : ''}">Indicators</button><button data-ift="tpl" class="${tab === 'tpl' ? 'on' : ''}">Templates</button></div>${body}`;
+  }
+  // floating Favorites toolbar: drag it by the grip, it stays where it is put (TradingView's floating favorites)
+  function paintFavBar() {
+    const fb = root.querySelector('.pc-favbar'), F = favGet(), list = F.tools.filter((k) => DT[k]);
+    fb.hidden = !(F.bar && list.length) || opt.cell > 0;   // one toolbar per layout, on the first chart (TradingView)
+    if (fb.hidden) return;
+    fb.innerHTML = `<span class="pc-fgrip" title="Drag to move">${svg('M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01', 16)}</span>${list.map((k) => `<button class="pc-tb ${k === tool ? 'on' : ''}" data-tool="${k}" title="${esc(DT[k].n)}">${ICONS[k]}</button>`).join('')}`;
+    const mid = root.querySelector('.pc-mid'), W = mid.clientWidth, H = mid.clientHeight;
+    const x = F.pos ? Math.max(0, Math.min(W - fb.offsetWidth, F.pos.x)) : Math.max(60, (W - fb.offsetWidth) / 2), y = F.pos ? Math.max(0, Math.min(H - fb.offsetHeight, F.pos.y)) : 8;
+    fb.style.left = `${x}px`; fb.style.top = `${y}px`;
+  }
+  function favToggle(v) {
+    const i = v.indexOf(':'), kind = v.slice(0, i), k = v.slice(i + 1), F = favGet(), key = { tool: 'tools', tf: 'tfs', type: 'types', ind: 'inds' }[kind];
+    if (!key) return;
+    F[key] = F[key].includes(k) ? F[key].filter((x) => x !== k) : [...F[key], k];
+    if (kind === 'tool' && F[key].includes(k)) F.bar = true;
+    favSet(F);
   }
   const idle = () => DT[tool]?.p === 'cur' && tool !== 'eraser';
   function paintBars() {
-    const x3 = root.querySelector('.pc-tfx'), std = ['D', 'W', 'M'].includes(S.tf);
-    if (x3) { x3.hidden = std; x3.dataset.tf = std ? '' : S.tf; x3.textContent = TFN[S.tf][0]; }
+    root.querySelector('.pc-tfs').innerHTML = tfBar();
+    root.querySelector('.pc-ftypes').innerHTML = favTypes();
+    $$('.pc-top [data-type]').forEach((b) => b.classList.toggle('on', b.dataset.type === S.type));
     $$('[data-tf]').forEach((b) => b.classList.toggle('on', b.dataset.tf === S.tf));
     $$('[data-mode]').forEach((b) => b.classList.toggle('on', +b.dataset.mode === S.mode));
     const sc = left.scrollTop; left.innerHTML = leftBar(); left.scrollTop = sc;
@@ -194,16 +340,18 @@ async function mountOne(el, sym, opt = {}) {
     root.querySelector('.pc-tname').textContent = (TYPES.find((t) => t[0] === S.type) || TYPES[0])[1];
     root.classList.toggle('pc-placing', !idle());
     root.dataset.cur = tool === 'eraser' ? 'eraser' : idle() ? tool : 'cross';
+    paintFavBar();
   }
 
   /* ---------------- build the chart (rebuilt whole on any change: 750 bars draw in a few ms) ---------------- */
   function build(keepRange = true) {
     const rng = keepRange && ch ? ch.timeScale().getVisibleLogicalRange() : null;
-    const oldN = bars.length;
+    const oldN = bars.length, oldDer = bars.der;
     if (ch) { ch.remove(); ch = null; }
     const T = theme();
     const src = cut ? daily.filter((x) => x.t <= cut) : daily;
     bars = resampleX(src, S.tf);
+    if (DERIVED.includes(S.type)) { bars = derive(bars, S.type, C); bars.der = S.type; }
     bars.tfDays = TFD[S.tf];
     view = S.type === 'ha' ? heikin(bars) : bars;
     const bg = C.bg || T.bg, gc = C.gridC || T.grid, cc = C.crossC || T.cross, prec = C.prec === 'def' ? 2 : +C.prec;
@@ -244,6 +392,9 @@ async function mountOne(el, sym, opt = {}) {
       main = ch.addSeries(LW.LineSeries, { color: BLUE, lineWidth: 2, ...common }); main.setData(line);
     }
     else if (S.type === 'hilo') { main = ch.addSeries(LW.CandlestickSeries, { upColor: BLUE, downColor: BLUE, borderVisible: false, wickVisible: false, ...common }); main.setData(view.map((b) => ({ time: b.t, open: b.h, high: b.h, low: b.l, close: b.l }))); }
+    else if (S.type === 'renko' || S.type === 'lbreak') { main = ch.addSeries(LW.CandlestickSeries, { upColor: up, downColor: dn, borderUpColor: up, borderDownColor: dn, wickVisible: false, ...common }); main.setData(ohlc); }
+    else if (S.type === 'pnf' || S.type === 'volc') { main = ch.addSeries(LW.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: false, ...common }); main.setData(ohlc); }   // drawn on our canvas (paintType)
+    else if (S.type === 'kagi') { main = ch.addSeries(LW.LineSeries, { color: up, lineWidth: 2, lineType: LW.LineType.WithSteps, ...common }); main.setData(view.map((b) => ({ time: b.t, value: b.c, color: b.yang ? up : dn }))); }
     else if (S.type === 'hollow') { main = ch.addSeries(LW.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn, ...common }); main.setData(ohlc); }
     else { main = ch.addSeries(LW.CandlestickSeries, { upColor: C.body ? up : 'rgba(0,0,0,0)', downColor: C.body ? dn : 'rgba(0,0,0,0)', borderVisible: !!C.border || !C.body, borderUpColor: oU, borderDownColor: oD, wickVisible: !!C.wick, wickUpColor: wU, wickDownColor: wD, ...common }); main.setData(ohlc); }
     applyMode();
@@ -315,7 +466,7 @@ async function mountOne(el, sym, opt = {}) {
     const ps = ch.panes();
     if (ps.length > 1) { ps[0].setStretchFactor(1); ps.slice(1).forEach((x) => x.setStretchFactor(ps.length > 3 ? 0.22 : 0.28)); }
     const n = bars.length;
-    if (rng && oldN) { const shift = n - oldN; ch.timeScale().setVisibleLogicalRange({ from: rng.from + shift, to: rng.to + shift }); }
+    if (rng && oldN && oldDer === bars.der) { const shift = n - oldN; ch.timeScale().setVisibleLogicalRange({ from: rng.from + shift, to: rng.to + shift }); }
     else defaultRange();
     ch.subscribeCrosshairMove(onMove);
     ch.timeScale().subscribeVisibleLogicalRangeChange(onRange);
@@ -336,7 +487,7 @@ async function mountOne(el, sym, opt = {}) {
   /* ---------------- round 2 helpers (19-Dec-2026): scale modes, view, compare, volume profile, menus ---------------- */
   // price scale: 0 regular, 1 log, 2 percent, 3 indexed to 100; compare forces percent like TradingView
   function applyMode() { if (!main) return; const m = S.cmp.length && S.mode < 2 ? 2 : S.mode; try { main.priceScale().applyOptions({ mode: m, invertScale: !!S.invert }); } catch { /* chart gone */ } }
-  function defaultRange() { const n = bars.length; ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (S.tf === 'D' ? 150 : S.tf === 'W' ? 120 : n)), to: n + Math.max(0, +C.mRight || 0) }); }
+  function defaultRange() { const n = bars.length; ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (bars.der ? (bars.der === 'pnf' ? 40 : 90) : S.tf === 'D' ? 150 : S.tf === 'W' ? 120 : n)), to: n + Math.max(0, +C.mRight || 0) }); }
   function resetView() { if (!ch) return; ch.panes().forEach((p) => { try { p.priceScale(PS).applyOptions({ autoScale: true }); } catch { /* no scale */ } }); try { main.priceScale().applyOptions({ autoScale: true }); } catch { /* none */ } defaultRange(); }
   function zoomBy(fct) { const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const w = Math.max(5, (r.to - r.from) * fct); ts.setVisibleLogicalRange({ from: r.to - w, to: r.to }); }
   function scrollBy(k) { const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.from + k, to: r.to + k }); }
@@ -639,7 +790,7 @@ async function mountOne(el, sym, opt = {}) {
   }
   const X = (pt) => ch.timeScale().logicalToCoordinate(idxOf(pt.d));
   const Y = (pt) => main.priceToCoordinate(pt.p);
-  const kit = drawKit({ X, Y, xi: (i) => ch.timeScale().logicalToCoordinate(i), yp: (p) => main.priceToCoordinate(p), idxOf, bars: () => bars, f2, fv, alpha, theme });
+  const kit = drawKit({ X, Y, xi: (i) => ch.timeScale().logicalToCoordinate(i), yp: (p) => main.priceToCoordinate(p), idxOf, bars: () => bars, f2, fv, alpha, theme, dirty: () => dirty() });
   function dirty() { sig = ''; }
   function loop() {
     if (me.dead || !root.isConnected) { cleanup(); return; }
@@ -656,6 +807,7 @@ async function mountOne(el, sym, opt = {}) {
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, R.w, R.h);
+    if (['pnf', 'volc', 'renko'].includes(S.type)) paintType(g, R);
     if (vpIt && !vpIt.hidden) drawVP(g, R);
     if (goMark) { const gx = ch.timeScale().logicalToCoordinate(idxOf(goMark)); if (gx != null) { g.save(); g.fillStyle = alpha('#2962FF', 0.18); g.fillRect(gx - 4, 0, 8, R.h); g.restore(); } }
     if (!S.hide) draws.forEach((d) => kit.render(g, d, R, d === sel));
@@ -663,9 +815,49 @@ async function mountOne(el, sym, opt = {}) {
     if (tmp) kit.render(g, tmp, R, false);
     if (zoomBox) { g.save(); g.fillStyle = alpha('#2962FF', 0.12); g.strokeStyle = '#2962FF'; g.setLineDash([4, 4]); const x = Math.min(zoomBox.x0, zoomBox.x), w = Math.abs(zoomBox.x - zoomBox.x0); g.fillRect(x, 0, w, R.h); g.strokeRect(x, 0, w, R.h); g.restore(); }
   }
+  // Volume candles (width by volume), Point & figure X / O boxes, and the joins between Renko bricks made on one day
+  function paintType(g, R) {
+    const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(); if (!r || !view.length) return;
+    const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(view.length - 1, Math.ceil(r.to)), x0 = ts.logicalToCoordinate(i0), x1 = ts.logicalToCoordinate(i0 + 1), sp = x0 != null && x1 != null ? Math.abs(x1 - x0) : 6;
+    const yp = (p) => main.priceToCoordinate(p), T = theme();
+    g.save();
+    if (S.type === 'volc') {
+      let mx = 0; for (let i = i0; i <= i1; i++) mx = Math.max(mx, view[i].v || 0);
+      for (let i = i0; i <= i1; i++) {
+        const b = view[i], x = ts.logicalToCoordinate(i), yo = yp(b.o), yc = yp(b.c), yh = yp(b.h), yl = yp(b.l); if (x == null || yo == null) continue;
+        const col = b.c >= b.o ? S.up : S.dn, w = Math.max(1, sp * 0.9 * (mx ? Math.max(0.08, (b.v || 0) / mx) : 0.6));
+        g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(Math.round(x) + 0.5, yh); g.lineTo(Math.round(x) + 0.5, yl); g.stroke();
+        g.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yc - yo)));
+      }
+    } else if (S.type === 'pnf') {
+      const bx = bars.box || 1, w = Math.max(3, sp * 0.8);
+      g.lineWidth = Math.max(1, Math.min(2, sp / 10));
+      for (let i = i0; i <= i1; i++) {
+        const q = view[i], x = ts.logicalToCoordinate(i); if (x == null) continue;
+        const n = Math.round((q.hi - q.lo) / bx);
+        g.strokeStyle = q.dir > 0 ? S.up : S.dn;
+        for (let k = 0; k < Math.min(n, 400); k++) {
+          const ya = yp(q.lo + k * bx), yb = yp(q.lo + (k + 1) * bx); if (ya == null || yb == null) continue;
+          const top = Math.min(ya, yb) + 1, h = Math.max(2, Math.abs(yb - ya) - 2);
+          g.beginPath();
+          if (q.dir > 0) { g.moveTo(x - w / 2, top); g.lineTo(x + w / 2, top + h); g.moveTo(x + w / 2, top); g.lineTo(x - w / 2, top + h); }
+          else g.ellipse(x, top + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          g.stroke();
+        }
+      }
+    } else if (S.type === 'renko') {
+      const w = Math.max(2, sp * 0.8); g.strokeStyle = T.bg; g.lineWidth = 1;
+      for (let i = i0; i <= i1; i++) {
+        const q = view[i]; if (!(q.n > 1)) continue;
+        const x = ts.logicalToCoordinate(i); if (x == null) continue;
+        for (let k = 1; k < q.n; k++) { const y = yp(q.o + Math.sign(q.c - q.o) * k * q.bx); if (y == null) continue; g.beginPath(); g.moveTo(x - w / 2, Math.round(y) + 0.5); g.lineTo(x + w / 2, Math.round(y) + 0.5); g.stroke(); }
+      }
+    }
+    g.restore();
+  }
   // which drawing is under the pointer (x, y on the drawing canvas): last drawn first
   function hitAt(x, y) { if (S.hide) return null; for (let i = draws.length - 1; i >= 0; i--) { const h = kit.hit(draws[i], x, y); if (h) return { d: draws[i], ...h }; } return null; }
-  const newDraw = (k, pts) => ({ id: uid(), k, pts, c: defColor(k), w: defWidth(k), ...(DT[k].txt ? { t: 'Text', fs: 14 } : {}) });
+  const newDraw = (k, pts) => ({ id: uid(), k, pts, c: defColor(k), w: defWidth(k), ...(DT[k].txt ? { t: DT[k].t0 || 'Text', fs: 14 } : {}) });
   // long / short position: entry where clicked, stop 3% away, target twice as far, about a sixth of the screen wide
   function setupPos(d, pt) {
     const r = ch.timeScale().getVisibleLogicalRange(), wbars = Math.max(8, Math.round(((r?.to ?? 60) - (r?.from ?? 0)) / 6));
@@ -675,7 +867,7 @@ async function mountOne(el, sym, opt = {}) {
   const snap = () => JSON.stringify(draws);
   function record() { undo.push(snap()); if (undo.length > 60) undo.shift(); redo.length = 0; }
   function commit() { persistDraw(); dirty(); }
-  let eat = false;
+  let eat = false, lpT = 0;
   function finish() {
     const d = placing; placing = null; free = false;
     if (!d) return;
@@ -684,6 +876,18 @@ async function mountOne(el, sym, opt = {}) {
     record(); draws.push(d); sel = d; commit();
     if (!S.keep) setTool(S.cur); else dirty();
     if (DT[d.k].txt) editSel(true);
+    if (d.k === 'image') pickImage(d);
+  }
+  // Image tool: the picture is shrunk to 480 px and kept inside the drawing (this browser only, like every drawing)
+  function pickImage(d) {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = () => {
+      const file = f.files?.[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c2 = document.createElement('canvas'); c2.width = Math.round(im.width * k); c2.height = Math.round(im.height * k); c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height); record(); d.img = c2.toDataURL('image/jpeg', 0.85); commit(); }; im.src = rd.result; };
+      rd.readAsDataURL(file);
+    };
+    f.click();
   }
   function onDown(e) {
     eat = false;
@@ -711,6 +915,7 @@ async function mountOne(el, sym, opt = {}) {
       if (T.p === 1) { placing = newDraw(t, [pt]); if (t === 'long' || t === 'short') setupPos(placing, pt); finish(); return; }
       placing = newDraw(t, [pt, { ...pt }]); dirty(); return;
     }
+    if (S.vtip && e.pointerType === 'touch') { clearTimeout(lpT); lpT = setTimeout(() => { const b2 = view[Math.round(ch.timeScale().coordinateToLogical(cx) ?? -1)]; if (b2) toast(`${b2.t}  O ${f2(b2.o)}  H ${f2(b2.h)}  L ${f2(b2.l)}  C ${f2(b2.c)}`); }, 550); }
     if (S.lock) { if (sel) { sel = null; dirty(); } return; }
     const h = hitAt(cx, cy);
     if (h) {
@@ -745,6 +950,7 @@ async function mountOne(el, sym, opt = {}) {
     if (idle() && !placing && e.target.closest?.('.pc-stage')) stage.style.cursor = cx >= 0 && cy >= 0 && cx <= R.w && cy <= R.h && hitAt(cx, cy) ? 'pointer' : '';
   }
   function onUp() {
+    clearTimeout(lpT);
     if (free) { finish(); return; }
     if (zoomBox) {
       const a = Math.min(zoomBox.x0, zoomBox.x), b = Math.max(zoomBox.x0, zoomBox.x); zoomBox = null;
@@ -755,7 +961,7 @@ async function mountOne(el, sym, opt = {}) {
     if (drag) { if (!drag.moved) undo.pop(); else commit(); drag = null; }
   }
   function setTool(t) {
-    if (DT[t]?.p === 'cur' && t !== 'eraser') { S.cur = t; ch?.applyOptions({ crosshair: { vertLine: { visible: t === 'cross' }, horzLine: { visible: t === 'cross' } } }); }
+    if (DT[t]?.p === 'cur' && t !== 'eraser') { S.cur = t; ch?.applyOptions({ crosshair: { vertLine: { visible: t === 'cross' || t === 'vcur' }, horzLine: { visible: t === 'cross' || t === 'hcur' } } }); }
     if (GROUP_OF[t]) S.gsel[GROUP_OF[t]] = t;
     persist();
     tool = t; placing = null; free = false; paintBars(); dirty();
@@ -763,15 +969,16 @@ async function mountOne(el, sym, opt = {}) {
   function delSel() { if (!sel) return; record(); draws = draws.filter((d) => d !== sel); sel = null; commit(); }
   function editSel(fresh = false) {
     if (!sel) return;
+    if (sel.k === 'image' && !fresh && !sel.img) { pickImage(sel); return; }
     const cols = ['#2962FF', '#F23645', '#089981', '#FF9800', '#9C27B0', '#787B86', '#131722', '#FFFFFF'];
     openModal(`<h3>${esc(DT[sel.k]?.n || 'Drawing')}</h3>
       <label class="pc-f"><span>Colour</span><span class="pc-sw">${cols.map((c) => `<button data-col="${c}" style="background:${c}" class="${sel.c === c ? 'on' : ''}"></button>`).join('')}</span></label>
       <label class="pc-f"><span>Line width</span><select data-k="w">${(sel.k === 'hl' ? [8, 14, 20, 28] : [1, 2, 3, 4]).map((w) => `<option ${+sel.w === w ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
-      ${DT[sel.k]?.txt ? `<label class="pc-f"><span>Text</span><input data-k="t" value="${esc(sel.t)}" maxlength="200"></label><label class="pc-f"><span>Font size</span><select data-k="fs">${[10, 12, 14, 16, 20, 24, 28].map((v) => `<option ${+sel.fs === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
+      ${DT[sel.k]?.txt ? `<label class="pc-f pc-ftxt"><span>Text${sel.k === 'table' ? ' <small class="pc-mut">(one row a line, | between cells)</small>' : ''}</span><textarea data-k="t" rows="${sel.k === 'table' ? 4 : 2}" maxlength="600">${esc(sel.t)}</textarea></label>${sel.k === 'image' ? '' : ''}<label class="pc-f"><span>Font size</span><select data-k="fs">${[10, 12, 14, 16, 20, 24, 28].map((v) => `<option ${+sel.fs === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
       <div class="pc-btns"><button data-m="delsel" class="pc-danger">Remove</button><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="oksel" class="pc-ok">Ok</button></div>`, (m, act, el2) => {
       if (act === 'col') { m.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('on', b === el2)); return; }
       if (act === 'delsel') { delSel(); return true; }
-      if (act === 'oksel') { record(); const c = m.querySelector('[data-col].on')?.dataset.col; if (c) sel.c = c; sel.w = +m.querySelector('[data-k="w"]').value; const t = m.querySelector('[data-k="t"]'); if (t) sel.t = t.value.slice(0, 200) || 'Text'; const fs = m.querySelector('[data-k="fs"]'); if (fs) sel.fs = +fs.value; commit(); return true; }
+      if (act === 'oksel') { record(); const c = m.querySelector('[data-col].on')?.dataset.col; if (c) sel.c = c; sel.w = +m.querySelector('[data-k="w"]').value; const t = m.querySelector('[data-k="t"]'); if (t) sel.t = t.value.slice(0, 600) || DT[sel.k]?.t0 || 'Text'; const fs = m.querySelector('[data-k="fs"]'); if (fs) sel.fs = +fs.value; commit(); return true; }
     });
   }
 
@@ -787,16 +994,32 @@ async function mountOne(el, sym, opt = {}) {
     const act = b.dataset.add ? 'add' : b.dataset.col ? 'col' : b.dataset.cat ? 'cat' : b.dataset.m;
     if (modalAct && modalAct(modal, act, b) === true) closeModal();
   });
+  // TradingView's 'Add custom interval': a number and a unit (days, weeks, months on our daily prices)
+  function tfAddDialog() {
+    openModal(`<div class="pc-dh"><h3>Add custom interval</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <div class="pc-tfadd"><label class="pc-f"><span>Interval</span><span class="pc-ctl"><input type="number" class="pc-tfn" min="1" max="99" value="2" aria-label="Number"> <select class="pc-tfu" aria-label="Unit"><option value="D">days</option><option value="W">weeks</option><option value="M">months</option></select></span></label></div>
+      <p class="pc-mut pc-fine">Seconds, minutes, hours and ranges need intraday prices; our chart has NSE daily closes.</p>
+      <div class="pc-btns"><button data-m="close">Cancel</button><button data-m="tfok" class="pc-ok">Add</button></div>`, (m, act) => {
+      if (act !== 'tfok') return;
+      const n = Math.max(1, Math.min(99, parseInt(m.querySelector('.pc-tfn').value, 10) || 1)), u = m.querySelector('.pc-tfu').value, k = n === 1 ? u : `${n}${u}`;
+      if (tfReg(k) && !['D', 'W', 'M', '3M', '6M', '12M'].includes(k)) save(TFC, [...new Set([...load(TFC, []), k])]);
+      const F = favGet(); if (!F.tfs.includes(k)) { F.tfs.push(k); favSet(F); }
+      S.tf = k; persist(); if (replay) replayStop(); build(false); opt.onTf?.(S.tf);
+      return true;
+    });
+  }
   function indDialog(tpl = false) {
     let cat = tpl ? 'Templates' : 'All', q = '';
-    const list = () => Object.entries(IND).filter(([k, d]) => k !== 'maon' && (cat === 'All' || d.cat === cat) && (!q || `${d.name} ${d.short || ''}`.toLowerCase().includes(q)));
+    const list = () => Object.entries(IND).filter(([k, d]) => k !== 'maon' && (cat === 'All' || d.cat === cat || (cat === 'Favorites' && favGet().inds.includes(k))) && (!q || `${d.name} ${d.short || ''}`.toLowerCase().includes(q)));
+    const istar = (k) => { const on = favGet().inds.includes(k); return `<button class="pc-star ${on ? 'on' : ''}" data-m="ifav" data-k="${k}" title="${on ? 'Remove from favorites' : 'Add to favorites'}">${STAR(on)}</button>`; };
     const tplHtml = () => { const t = tplAll(), ks = Object.keys(t); return `<div class="pc-tplrow"><input class="pc-tplname" placeholder="Name for the indicators on the chart now" maxlength="40" aria-label="Template name"><button data-m="tsave" class="pc-ok">Save</button></div>${ks.length ? ks.map((k) => `<div class="pc-tplrow"><button data-m="tapply" data-n="${esc(k)}" class="pc-tplb"><span>${esc(k)}</span><small>${t[k].length} indicator${t[k].length === 1 ? '' : 's'}</small></button><button data-m="tdel" data-n="${esc(k)}" title="Delete">${svg('M6 6l12 12M18 6L6 18', 14)}</button></div>`).join('') : '<p class="pc-mut">No templates yet. Set up your indicators, give them a name and press Save. Applying a template replaces the indicators on the chart.</p>'}`; };
-    const paint2 = () => { if (cat === 'Templates') { modal.querySelector('.pc-ilist').innerHTML = tplHtml(); modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); return; } modal.querySelector('.pc-ilist').innerHTML = list().map(([k, d]) => `<button data-add="${k}"><span>${esc(d.name)}</span><small>${esc(d.cat)}${S.inds.some((x) => x.id === k) ? ' · on chart' : ''}</small></button>`).join('') || '<p class="pc-mut">Nothing matches.</p>'; modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); };
+    const paint2 = () => { if (cat === 'Templates') { modal.querySelector('.pc-ilist').innerHTML = tplHtml(); modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); return; } modal.querySelector('.pc-ilist').innerHTML = list().map(([k, d]) => `<div class="pc-irow">${istar(k)}<button data-add="${k}"><span>${esc(d.name)}</span><small>${esc(d.cat)}${S.inds.some((x) => x.id === k) ? ' · on chart' : ''}</small></button></div>`).join('') || `<p class="pc-mut">${cat === 'Favorites' ? 'No favorite indicators yet. Press the star beside an indicator.' : 'Nothing matches.'}</p>`; modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); };
     openModal(`<div class="pc-dh"><h3>Indicators</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
       <input class="pc-search" placeholder="Search" aria-label="Search indicators">
-      <div class="pc-ibody"><div class="pc-cats">${['All', ...CATS, 'Templates'].map((c) => `<button data-cat="${c}">${c === 'Aastra' ? 'Aastra (ours)' : c}</button>`).join('')}</div><div class="pc-ilist"></div></div>
+      <div class="pc-ibody"><div class="pc-cats">${['Favorites', 'All', ...CATS, 'Templates'].map((c) => `<button data-cat="${c}">${c === 'Aastra' ? 'Aastra (ours)' : c}</button>`).join('')}</div><div class="pc-ilist"></div></div>
       <p class="pc-mut pc-fine">Worked out from NSE daily prices with the standard formulas. Click to add; add the same one twice for two lengths.</p>`, (m, act, b) => {
       if (act === 'cat') { cat = b.dataset.cat; paint2(); return; }
+      if (act === 'ifav') { favToggle(`ind:${b.dataset.k}`); paint2(); return; }
       if (act === 'tsave') { const n = m.querySelector('.pc-tplname').value.trim(); if (!n) { m.querySelector('.pc-tplname').focus(); return; } tplSave(n); paint2(); return; }
       if (act === 'tapply') { tplApply(b.dataset.n); return true; }
       if (act === 'tdel') { tplDel(b.dataset.n); paint2(); return; }
@@ -848,6 +1071,10 @@ async function mountOne(el, sym, opt = {}) {
         <p class="pc-sec">Data modification</p>
         ${row('Precision', sel('prec', [['def', 'Default'], ['0', '1'], ['1', '0.1'], ['2', '0.01'], ['3', '0.001']]))}
         ${row('Time zone', sel('tz', [['IST', '(UTC+5:30) Kolkata'], ['EXCH', 'Exchange (NSE)'], ['UTC', 'UTC']]))}
+        <p class="pc-sec">Renko, Kagi, Point &amp; figure, Line break</p>
+        ${row('Box size (0 = ATR 14)', num('box', 0, 100000))}
+        ${row('Reversal (boxes, Point & figure)', num('rev', 1, 10))}
+        ${row('Number of lines (Line break)', num('lbn', 1, 10))}
         <p class="pc-mut pc-fine">Prices are NSE daily closes, adjusted for splits and bonuses.</p>`,
       status: `<p class="pc-sec">Symbol</p>
         ${row('Title', `<input type="checkbox" data-c="title" ${C.title ? 'checked' : ''}> ${sel('titleMode', [['sym', 'Symbol'], ['name', 'Description']])}`)}
@@ -941,6 +1168,18 @@ async function mountOne(el, sym, opt = {}) {
     const menu = root.querySelector('[data-menu="type"]');
     if (b.closest('.pc-ctx')) return;
     hideCtx();
+    if (b.dataset.fav) {   // a star: add to / remove from favorites, the menu stays open (TradingView)
+      e.stopPropagation(); favToggle(b.dataset.fav);
+      const [kind, k] = [b.dataset.fav.slice(0, b.dataset.fav.indexOf(':')), b.dataset.fav.slice(b.dataset.fav.indexOf(':') + 1)];
+      const F = favGet(), on = (F[{ tool: 'tools', tf: 'tfs', type: 'types', ind: 'inds' }[kind]] || []).includes(k);
+      b.outerHTML = starBtn(kind, k, on); return;
+    }
+    if (b.dataset.tfdel) { e.stopPropagation(); const k = b.dataset.tfdel; save(TFC, load(TFC, []).filter((x) => x !== k)); const F = favGet(); F.tfs = F.tfs.filter((x) => x !== k); favSet(F); delete TFN[k]; if (S.tf === k) { S.tf = 'D'; persist(); build(false); } root.querySelector('[data-menu="tfm"]').innerHTML = tfMenu(); return; }
+    if (b.dataset.ift) { e.stopPropagation(); root.querySelector('[data-menu="indfav"]').innerHTML = indFavMenu(b.dataset.ift); return; }
+    if (b.dataset.addind) { root.querySelector('[data-menu="indfav"]').hidden = true; const id = b.dataset.addind; if (!(id === 'vol' && S.inds.some((x) => x.id === 'vol'))) { S.inds.push({ u: uid(), id, inp: defInputs(id) }); persist(); build(); } return; }
+    if (b.dataset.tpla) { root.querySelector('[data-menu="indfav"]').hidden = true; tplApply(b.dataset.tpla); return; }
+    if (b.dataset.lopen) { root.querySelector('[data-menu="mlay"]').hidden = true; layoutOpen(b.dataset.lopen); return; }
+    if (b.dataset.ldel) { e.stopPropagation(); const N = load(NKEY, {}); delete N[b.dataset.ldel]; save(NKEY, N); const L = layGet(opt); if (L.name === b.dataset.ldel) { L.name = ''; laySet(opt, L); } root.querySelector('[data-menu="mlay"]').innerHTML = mlayMenu(); return; }
     if (b.dataset.lay) { root.querySelector('[data-menu="lay"]').hidden = true; opt.onLayout ? opt.onLayout(b.dataset.lay) : null; return; }
     if (b.dataset.lsync) { opt.onLSync?.(b.dataset.lsync); root.querySelector('[data-menu="lay"]').innerHTML = layMenu(); return; }
     if (b.dataset.tf) { root.querySelector('[data-menu="tfm"]').hidden = true; S.tf = b.dataset.tf; persist(); if (replay) replayStop(); build(false); opt.onTf?.(S.tf); return; }
@@ -955,10 +1194,12 @@ async function mountOne(el, sym, opt = {}) {
     if (b.dataset.mag) { S.magMode = +b.dataset.mag; S.magnet = S.magMode; closeFly(); persist(); paintBars(); return; }
     if (b.dataset.hd) { closeFly(); hideOpt(b.dataset.hd); return; }
     if (b.dataset.rm) { closeFly(); clearOpt(b.dataset.rm); return; }
+    if (b.dataset.lk) { closeFly(); const k = b.dataset.lk; if (k === 'draw') S.lock = !S.lock; else if (k === 'ind') S.ilock = !S.ilock; else { const v = !(S.lock && S.ilock); S.lock = v; S.ilock = v; } sel = null; persist(); paintBars(); dirty(); legend(lastIdx); return; }
     if (b.dataset.tg) {
       const k = b.dataset.tg;
       if (k === 'magnet') S.magnet = S.magnet ? 0 : S.magMode || 1; else S[k] = !S[k];
       if (k === 'lock') sel = null;
+      if (k === 'vtip' || k === 'rmLocked') { closeFly(); persist(); return; }
       persist(); paintBars(); dirty(); return;
     }
     if (b.dataset.lg) {
@@ -966,6 +1207,7 @@ async function mountOne(el, sym, opt = {}) {
       if (!it) return;
       if (b.dataset.lg === 'eye') { it.hidden = !it.hidden; persist(); build(); }
       else if (b.dataset.lg === 'set') setDialog(u);
+      else if (b.dataset.lg === 'del' && S.ilock) toast('Indicators are locked (Lock options in the left bar).');
       else if (b.dataset.lg === 'del') { S.inds = S.inds.filter((x) => x !== it && x.on !== it.u); persist(); build(); }
       else if (b.dataset.lg === 'more') { const r = b.getBoundingClientRect(); showCtx(r.left, r.bottom + 2, indItems(it)); }
       return;
@@ -973,8 +1215,20 @@ async function mountOne(el, sym, opt = {}) {
     const a = b.dataset.pc;
     closeFly();
     const tfm = root.querySelector('[data-menu="tfm"]');
-    if (a === 'type' || a === 'tfm') { const m = a === 'type' ? menu : tfm, o = a === 'type' ? tfm : menu, r = b.getBoundingClientRect(); o.hidden = true; m.style.left = `${r.left}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; return; }
-    menu.hidden = true; tfm.hidden = true; if (a !== 'lay') root.querySelector('[data-menu="lay"]').hidden = true;
+    const ifm = root.querySelector('[data-menu="indfav"]');
+    if (a === 'type' || a === 'tfm' || a === 'indfav') {
+      const m = a === 'type' ? menu : a === 'tfm' ? tfm : ifm, r = b.getBoundingClientRect();
+      [menu, tfm, ifm].forEach((x) => { if (x !== m) x.hidden = true; });
+      m.innerHTML = a === 'type' ? typeMenu() : a === 'tfm' ? tfMenu() : indFavMenu();
+      m.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 280))}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; return;
+    }
+    menu.hidden = true; tfm.hidden = true; ifm.hidden = true; if (a !== 'lay') root.querySelector('[data-menu="lay"]').hidden = true;
+    const mlm = root.querySelector('[data-menu="mlay"]'); if (a !== 'mlay') mlm.hidden = true;
+    if (a === 'mlay') { const r = b.getBoundingClientRect(); mlm.innerHTML = mlayMenu(); mlm.style.left = `${Math.max(8, r.right - 260)}px`; mlm.style.top = `${r.bottom}px`; mlm.hidden = !mlm.hidden; return; }
+    if (a === 'lsave') { const cur = layGet(opt).name; if (cur) layoutSave(cur); else nameDialog('Save layout', `${sym} layout`, layoutSave); return; }
+    if (a === 'lsaveas') { nameDialog('Save layout as', `${layGet(opt).name || sym} copy`, layoutSave); return; }
+    if (a === 'lnew') { nameDialog('Create new layout', 'New layout', (v) => layoutOpen(v, true)); return; }
+    if (a === 'lcsv') { exportCsv(); return; }
     if (a === 'tz') { const r = b.getBoundingClientRect(); showCtx(r.left, r.top - 4 - 190, timeItems()); return; }
     if (a === 'ind') indDialog();
     else if (a === 'undo') { if (undo.length) { redo.push(snap()); draws = JSON.parse(undo.pop()); sel = null; commit(); } }
@@ -989,10 +1243,21 @@ async function mountOne(el, sym, opt = {}) {
     else if (a === 'sym') { if (opt.onSym) opt.onSym(); else symSearch(''); }
     else if (a === 'lay') { const m = root.querySelector('[data-menu="lay"]'), r = b.getBoundingClientRect(); m.innerHTML = layMenu(); m.style.left = `${Math.max(8, r.right - 250)}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; }
     else if (a === 'clear') clearOpt('draw');
+    else if (a === 'tfadd') tfAddDialog();
+    else if (a === 'favbar') { const F = favGet(); if (!F.tools.length) { F.bar = true; favSet(F); toast('Press the star beside a drawing tool in the left bar to add it to the favorites toolbar.'); return; } F.bar = !F.bar; favSet(F); }
     else if (a === 'tv') opt.onSwitch?.('tv');
   });
   // a press on the chart gives it the keyboard (typing then opens the symbol search, like TradingView)
   root.addEventListener('pointerdown', (e) => { if (!e.target.closest('input,select,textarea,.pc-modal')) root.focus({ preventScroll: true }); });
+  // the floating Favorites toolbar moves by its grip and stays where it is dropped (all Aastra charts in this browser)
+  root.addEventListener('pointerdown', (e) => {
+    const gp = e.target.closest('.pc-fgrip'); if (!gp) return;
+    e.preventDefault(); e.stopPropagation();
+    const fb = gp.parentElement, mid = root.querySelector('.pc-mid').getBoundingClientRect(), r0 = fb.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+    const mv = (ev) => { fb.style.left = `${Math.max(0, Math.min(mid.width - fb.offsetWidth, ev.clientX - mid.left - dx))}px`; fb.style.top = `${Math.max(0, Math.min(mid.height - fb.offsetHeight, ev.clientY - mid.top - dy))}px`; };
+    const upf = () => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', upf, true); const F = favGet(); F.pos = { x: parseFloat(fb.style.left), y: parseFloat(fb.style.top) }; favSet(F); };
+    window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', upf, true);
+  }, true);
   root.addEventListener('dblclick', (e) => { const u = e.target.closest('.pc-lg[data-u] .pc-nm') && e.target.closest('[data-u]')?.dataset.u; if (u) setDialog(u); });
   root.addEventListener('keydown', (e) => {
     if (!modal.hidden) { if (e.key === 'Escape') closeModal(); return; }
@@ -1001,6 +1266,7 @@ async function mountOne(el, sym, opt = {}) {
     else if (e.key === 'Enter' && placing && DT[placing.k].p === 'multi') { e.preventDefault(); placing.pts.pop(); if (placing.pts.length > 1) finish(); else { placing = null; dirty(); } }
     else if (e.key === 'Escape') { closeFly(); tmp = null; setTool(S.cur); sel = null; dirty(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); root.querySelector('[data-pc="undo"]').click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); const cur = layGet(opt).name; if (cur) layoutSave(cur); else nameDialog('Save layout', `${sym} layout`, layoutSave); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); root.querySelector('[data-pc="redo"]').click(); }
     else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'r') { e.preventDefault(); setTool('rect'); }
     else if (e.altKey && 'rilpgn'.includes(e.key.toLowerCase())) {
@@ -1029,17 +1295,19 @@ async function mountOne(el, sym, opt = {}) {
   window.addEventListener('pointermove', onPMove, true);
   window.addEventListener('pointerup', onUp, true);
   document.addEventListener('click', docClick, true);
-  function docClick(e) { if (!e.target.closest?.('.pc-ctx')) hideCtx(); if (!root.contains(e.target)) { root.querySelector('[data-menu="lay"]').hidden = true; root.querySelector('[data-menu="type"]').hidden = true; root.querySelector('[data-menu="tfm"]').hidden = true; } if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
+  function docClick(e) { if (!e.target.closest?.('.pc-ctx')) hideCtx(); if (!root.contains(e.target)) { root.querySelector('[data-menu="lay"]').hidden = true; root.querySelector('[data-menu="type"]').hidden = true; root.querySelector('[data-menu="tfm"]').hidden = true; root.querySelector('[data-menu="indfav"]').hidden = true; root.querySelector('[data-menu="mlay"]').hidden = true; } if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
   // pop-out menu of a left-bar group (TradingView's flyout: section titles, icon, name, shortcut)
   function openFly(id, btn) {
     if (!fly.hidden && fly.dataset.id === id) { closeFly(); return; }
     const row = (attr, ic, name, kb = '', on = false) => `<button class="pc-fi ${on ? 'on' : ''}" ${attr}>${ic}<span>${esc(name)}</span><kbd>${esc(kb)}</kbd></button>`;
     const g = GROUPS.find((x) => x.id === id);
     let html = '';
-    if (g) html = g.s.map(([h, ks]) => `${h ? `<p class="pc-fh">${esc(h.toUpperCase())}</p>` : ''}${ks.map((k) => row(`data-tool="${k}"`, ICONS[k], DT[k].n, DT[k].kb, k === tool)).join('')}`).join('');
+    if (g) html = g.s.map(([h, ks]) => `${h ? `<p class="pc-fh">${esc(h.toUpperCase())}</p>` : ''}${ks.map((k) => `<div class="pc-fir">${row(`data-tool="${k}"`, ICONS[k], DT[k].n, DT[k].kb, k === tool)}${DT[k].p === 'cur' ? '' : starBtn('tool', k, favGet().tools.includes(k))}</div>`).join('')}`).join('');
+    if (id === 'cur') html += `<span class="pc-hr2"></span>${row('data-tg="vtip"', svg('M4 5h16v10H9l-5 4z', 20), 'Values tooltip on long press', '', !!S.vtip)}`;
+    else if (id === 'lock') html = row('data-lk="draw"', S.lock ? ICONS.lock : ICONS.unlock, S.lock ? 'Unlock drawings' : 'Lock drawings', '', !!S.lock) + row('data-lk="ind"', S.ilock ? ICONS.lock : ICONS.unlock, S.ilock ? 'Unlock indicators' : 'Lock indicators', '', !!S.ilock) + row('data-lk="all"', S.lock && S.ilock ? ICONS.lock : ICONS.unlock, S.lock && S.ilock ? 'Unlock all' : 'Lock all');
     else if (id === 'magnet') html = row('data-mag="1"', ICONS.magnet, 'Weak magnet', '', S.magMode === 1) + row('data-mag="2"', ICONS.magnet2, 'Strong magnet', '', S.magMode === 2);
     else if (id === 'hide') { const ih = S.inds.length && S.inds.every((x) => x.hidden); html = row('data-hd="draw"', ICONS.eye, S.hide ? 'Show drawings' : 'Hide drawings') + row('data-hd="ind"', ICONS.eye, ih ? 'Show indicators' : 'Hide indicators') + row('data-hd="all"', ICONS.eyeoff, S.hide && ih ? 'Show all' : 'Hide all'); }
-    else if (id === 'remove') html = row('data-rm="draw"', ICONS.trash, `Remove ${draws.length} drawing${draws.length === 1 ? '' : 's'}`) + row('data-rm="ind"', ICONS.trash, `Remove ${S.inds.length} indicator${S.inds.length === 1 ? '' : 's'}`) + row('data-rm="all"', ICONS.trash, 'Remove drawings and indicators');
+    else if (id === 'remove') html = row('data-rm="draw"', ICONS.trash, `Remove ${draws.length} drawing${draws.length === 1 ? '' : 's'}`) + row('data-rm="ind"', ICONS.trash, `Remove ${S.inds.length} indicator${S.inds.length === 1 ? '' : 's'}`) + row('data-rm="all"', ICONS.trash, `Remove ${draws.length} drawing${draws.length === 1 ? '' : 's'} & ${S.inds.length} indicator${S.inds.length === 1 ? '' : 's'}`) + `<span class="pc-hr2"></span>` + row('data-tg="rmLocked"', ICONS.lock, 'Always remove locked drawings', '', !!S.rmLocked);
     fly.innerHTML = html; fly.dataset.id = id; fly.hidden = false;
     const r = btn.closest('.pc-grp').getBoundingClientRect(), lr = left.getBoundingClientRect();
     fly.style.left = `${lr.right + 4}px`; fly.style.top = '0px';
@@ -1056,6 +1324,8 @@ async function mountOne(el, sym, opt = {}) {
     sel = null; persist(); if (k === 'draw') { paintBars(); dirty(); } else build();
   }
   function clearOpt(k) {
+    if (k !== 'ind' && draws.length && S.lock && !S.rmLocked) { toast('Drawings are locked. Unlock them, or turn on "Always remove locked drawings" in Remove options.'); if (k === 'draw') return; k = 'ind'; }
+    if (k !== 'draw' && S.inds.length && S.ilock) { toast('Indicators are locked (Lock options in the left bar).'); if (k === 'ind') return; k = 'draw'; }
     if (k !== 'ind' && draws.length) { if (!confirm(`Remove all ${draws.length} drawings on ${sym}?`)) return; record(); draws = []; sel = null; commit(); }
     if (k !== 'draw' && S.inds.length) { if (k === 'ind' && !confirm(`Remove all ${S.inds.length} indicators?`)) return; S.inds = []; persist(); build(); }
     paintBars();
@@ -1099,12 +1369,47 @@ async function mountOne(el, sym, opt = {}) {
     paint();
   }
   function pickSym(s) { s = String(s || '').toUpperCase(); if (!s || s === sym) return; if (opt.onPick) opt.onPick(s, me); else mount(opt.host || el, s, opt); }
+  // Manage layouts (TradingView: Save layout Ctrl+S, Create new layout, Open layout, Download chart data)
+  const lkey = opt.lkey || opt.key || 'site', sk0 = opt.sk0 || (opt.key ? `${KEY}_${opt.key}` : KEY);
+  const cellKeys = () => [sk0, ...Array.from({ length: 15 }, (_, i) => `${KEY}_${lkey}_c${i + 1}`)];
+  function mlayMenu() {
+    const N = load(NKEY, {}), ks = Object.keys(N).sort((a, b) => (N[b].at || 0) - (N[a].at || 0)), cur = layGet(opt).name;
+    return `<button data-pc="lsave">Save layout${cur ? `: ${esc(cur)}` : ''}<kbd>Ctrl + S</kbd></button><button data-pc="lsaveas">Save layout as…</button><button data-pc="lnew">Create new layout…</button><button data-pc="lcsv">Download chart data…</button>
+      <p class="pc-fh">OPEN LAYOUT</p>${ks.length ? ks.map((k) => `<div class="pc-fir"><button data-lopen="${esc(k)}" class="${k === cur ? 'on' : ''}">${esc(k)} <small class="pc-mut">${LAY_N[N[k].L?.n] || 1} chart${(LAY_N[N[k].L?.n] || 1) > 1 ? 's' : ''}</small></button><button class="pc-xbtn" data-ldel="${esc(k)}" title="Remove">${svg('M6 6l12 12M18 6L6 18', 12)}</button></div>`).join('') : '<p class="pc-mut pc-fine" style="padding:4px 16px 8px">No saved layouts yet. Save this one to come back to it.</p>'}`;
+  }
+  function layoutSave(name) {
+    const N = load(NKEY, {}), L = layGet(opt); persist();
+    L.name = name; laySet(opt, L);
+    const Ss = {}; cellKeys().forEach((k) => { const v = load(k, null); if (v) Ss[k] = v; });
+    N[name] = { L: { ...L }, S: Ss, at: Date.now() }; save(NKEY, N);
+    toast(`Layout "${name}" saved`);
+  }
+  function layoutOpen(name, fresh = false) {
+    const N = load(NKEY, {}), snap = N[name]; if (!snap && !fresh) return;
+    cellKeys().forEach((k) => { try { localStorage.removeItem(k); } catch { /* */ } });
+    if (snap) Object.entries(snap.S || {}).forEach(([k, v]) => save(k, v));
+    const L = snap ? { ...snap.L, name } : { n: '1', syms: [], sync: { sym: 0, tf: 1, cross: 1, time: 0 }, name };
+    laySet(opt, L);
+    if (fresh) layoutSave(name);
+    me.dead = true; cleanup();
+    if (opt.onLayout) opt.onLayout(L.n); else mount(opt.host || el, sym, opt);
+  }
+  function nameDialog(title, def, cb) {
+    openModal(`<div class="pc-dh"><h3>${esc(title)}</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <label class="pc-f"><span>Layout name</span><input class="pc-lname" value="${esc(def)}" maxlength="40"></label>
+      <div class="pc-btns"><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="nok" class="pc-ok">Save</button></div>`, (m, act) => {
+      if (act !== 'nok') return;
+      const v = m.querySelector('.pc-lname').value.trim(); if (!v) { m.querySelector('.pc-lname').focus(); return; }
+      setTimeout(() => cb(v)); return true;
+    });
+  }
   function layMenu() {
     const L = layGet(opt), cur = L.n, sy = L.sync;
     const it = (k, n) => `<button data-lay="${k}" class="pc-lay ${cur === k ? 'on' : ''}">${LAY_ICON[k]}<span>${n}</span></button>`;
     const tg = (k, n) => `<button data-lsync="${k}" class="pc-lsync">${svg(sy[k] ? 'M5 12l5 5 9-11' : '', 16)}<span>${n}</span></button>`;
-    return `<p class="pc-fh">LAYOUT</p><div class="pc-layrow">${it('1', '1 chart')}${it('2v', '2 side by side')}${it('2h', '2 stacked')}${it('3', '3 charts')}${it('4', '4 charts')}</div>
-      <p class="pc-fh">SYNC IN LAYOUT</p>${tg('tf', 'Interval')}${tg('cross', 'Crosshair')}${tg('time', 'Date range')}
+    const grp2 = (n, ks) => `<p class="pc-fh">${n}</p><div class="pc-layrow">${ks.map((k) => it(k, '')).join('')}</div>`;
+    return `${grp2('1', ['1'])}${grp2('2', ['2v', '2h'])}${grp2('3', ['3', '3v', '3h'])}${grp2('4', ['4', '4v', '4h'])}${grp2('5 TO 8', ['5', '6', '6v', '8', '8v'])}${grp2('9 TO 16', ['9', '10', '12', '14', '16'])}
+      <p class="pc-fh">SYNC IN LAYOUT</p>${tg('sym', 'Symbol')}${tg('tf', 'Interval')}${tg('cross', 'Crosshair')}${tg('time', 'Time')}
       <p class="pc-mut pc-fine" style="padding:4px 16px 8px">Each chart has its own company: click its name or just type. Layouts open in full screen.</p>`;
   }
   // the layout manager drives these
@@ -1112,7 +1417,10 @@ async function mountOne(el, sym, opt = {}) {
   me.cross = (t) => { if (!ch || !main) return; me.qT = Date.now() + 60; try { if (t == null) ch.clearCrosshairPosition(); else { const b = view.find((x) => x.t >= t) || view[view.length - 1]; if (b) ch.setCrosshairPosition(b.c, b.t, main); } } catch { /* other range */ } };
   me.setTime = (r) => { if (!ch) return; me.qT = Date.now() + 250; try { ch.timeScale().setVisibleRange(r); } catch { /* outside data */ } };
   me.root = root;
+  const onFav = () => { if (!me.dead) { const lb = root.querySelector('.pc-left'); if (lb && lb.querySelector('[data-pc="favbar"]')) { const F = favGet(), fb = lb.querySelector('[data-pc="favbar"]'); fb.classList.toggle('on', !!(F.bar && F.tools.length)); fb.title = F.bar ? 'Hide Favorite Drawing Tools Toolbar' : 'Show Favorite Drawing Tools Toolbar'; } paintBars(); } };
+  window.addEventListener('aastra-fav', onFav);
   function cleanup() {
+    window.removeEventListener('aastra-fav', onFav);
     cancelAnimationFrame(raf); clearInterval(clkT); if (replay) clearInterval(replay.t); mo.disconnect(); ro?.disconnect();
     window.removeEventListener('pointermove', onPMove, true); window.removeEventListener('pointerup', onUp, true); ['mousemove', 'touchmove'].forEach((t) => window.removeEventListener(t, swallow, true)); document.removeEventListener('click', docClick, true); document.removeEventListener('keydown', docKey, true);
     try { ch?.remove(); } catch { /* gone */ } ch = null;
@@ -1127,13 +1435,23 @@ async function mountOne(el, sym, opt = {}) {
 
 /* ---------------- one chart or a layout of 2, 3 or 4 (TradingView's 'Select layout', a paid-plan feature there) ---------------- */
 const LKEY = 'aastra_layout_v1';
-const LAY_N = { 1: 1, '2v': 2, '2h': 2, 3: 3, 4: 4 };
-const LAY_ICON = {
-  1: svg('M4 4h16v16H4z', 22), '2v': svg('M4 4h7v16H4zM13 4h7v16h-7z', 22), '2h': svg('M4 4h16v7H4zM4 13h16v7H4z', 22),
-  3: svg('M4 4h9v16H4zM15 4h5v7h-5zM15 13h5v7h-5z', 22), 4: svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 22),
+// layouts (TradingView's Layout setup, 19-Dec-2026: groups of 1 to 16 charts; [cells, columns, rows, special])
+const LAY = { 1: [1, 1, 1], '2v': [2, 2, 1], '2h': [2, 1, 2], 3: [3, 2, 2, 'big'], '3v': [3, 3, 1], '3h': [3, 1, 3], 4: [4, 2, 2], '4v': [4, 4, 1], '4h': [4, 1, 4],
+  '5': [5, 3, 2, 'big5'], 6: [6, 3, 2], '6v': [6, 2, 3], 8: [8, 4, 2], '8v': [8, 2, 4], 9: [9, 3, 3], 10: [10, 5, 2], 12: [12, 4, 3], 14: [14, 7, 2], 16: [16, 4, 4] };
+const LAY_N = Object.fromEntries(Object.entries(LAY).map(([k, v]) => [k, v[0]]));
+const gridIc = (k) => {
+  const [, c, r, sp] = LAY[k], W = 16 / c, H = 16 / r; let d = '';
+  if (sp === 'big') d = 'M4 4h9v16H4zM15 4h5v7h-5zM15 13h5v7h-5z';
+  else if (sp === 'big5') d = 'M4 4h8v16H4zM13 4h3v7h-3zM17 4h3v7h-3zM13 13h3v7h-3zM17 13h3v7h-3z';
+  else { d = 'M4 4h16v16H4z'; for (let i = 1; i < c; i++) d += `M${(4 + i * W).toFixed(1)} 4v16`; for (let j = 1; j < r; j++) d += `M4 ${(4 + j * H).toFixed(1)}h16`; }
+  return svg(d, 22);
 };
-function layGet(opt) { const all = load(LKEY, {}), L = all[opt.key || 'site'] || {}; return { n: LAY_N[L.n] ? String(L.n) : '1', syms: Array.isArray(L.syms) ? L.syms : [], sync: { tf: 1, cross: 1, time: 0, ...(L.sync || {}) } }; }
-function laySet(opt, L) { const all = load(LKEY, {}); all[opt.key || 'site'] = L; save(LKEY, all); }
+const LAY_ICON = Object.fromEntries(Object.keys(LAY).map((k) => [k, gridIc(k)]));
+const layStyle = (k) => { const [, c, r, sp] = LAY[k] || LAY[1]; return sp === 'big5' ? 'grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr' : sp === 'big' ? '' : `grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr)`; };
+// named layouts (Manage layouts: Save, Create new, Open): the chart settings + the layout, kept in this browser
+const NKEY = 'aastra_named_v1';
+function layGet(opt) { const all = load(LKEY, {}), L = all[opt.lkey || opt.key || 'site'] || {}; return { n: LAY_N[L.n] ? String(L.n) : '1', syms: Array.isArray(L.syms) ? L.syms : [], sync: { sym: 0, tf: 1, cross: 1, time: 0, ...(L.sync || {}) }, name: L.name || '' }; }
+function laySet(opt, L) { const all = load(LKEY, {}); all[opt.lkey || opt.key || 'site'] = L; save(LKEY, all); }
 // company names for the search: the page may give its own (Confluence Desk: /api/names), else the site's stock list
 const NAMES = new Map();
 function symNames(opt) {
@@ -1159,7 +1477,7 @@ export async function mount(el, sym, opt = {}) {
   document.addEventListener('fullscreenchange', onFs);
   const relay = (fn) => (v, from) => { const S2 = layGet(opt); if (!fn(S2.sync)) return; G.cells.forEach((c) => { if (c && c !== from && !c.dead) fn(S2.sync, c, v); }); };
   const shared = {
-    ...opt, host,
+    ...opt, host, lkey: opt.key || 'site', sk0: opt.key ? `${KEY}_${opt.key}` : KEY,
     onLayout(v) {
       const S2 = layGet(opt); S2.n = v; laySet(opt, S2);
       if (LAY_N[v] > 1 && !opt.full && !fsIn(el)) { (opt.fsRoot || el).requestFullscreen?.().catch(() => mount(el, G.cells[0]?.sym || sym, opt)); return; }   // onFs re-draws
@@ -1177,13 +1495,15 @@ export async function mount(el, sym, opt = {}) {
     return G;
   }
   // layout: the first chart is the page's stock, the others keep the companies picked in them last time
-  el.innerHTML = `<div class="pc-multi pc-m${L.n}">${Array.from({ length: n }, (_, i) => `<div class="pc-cell" data-cell="${i}"></div>`).join('')}</div>`;
-  const syms = [sym, ...Array.from({ length: n - 1 }, (_, i) => L.syms[i + 1] || sym)];
+  el.innerHTML = `<div class="pc-multi pc-m${L.n}" style="${layStyle(L.n)}">${Array.from({ length: n }, (_, i) => `<div class="pc-cell" data-cell="${i}"></div>`).join('')}</div>`;
+  const syms = L.sync.sym ? Array(n).fill(sym) : [sym, ...Array.from({ length: n - 1 }, (_, i) => L.syms[i + 1] || sym)];
   const cellOpt = (i) => ({
-    ...shared, host: el, lines: i === 0 ? opt.lines : undefined, onSym: i === 0 ? opt.onSym : undefined, fullHref: undefined, brand: i === 0 ? opt.brand : '',
+    ...shared, host: el, cell: i, lines: i === 0 ? opt.lines : undefined, onSym: i === 0 ? opt.onSym : undefined, fullHref: undefined, brand: i === 0 ? opt.brand : '',
     onSwitch: i === 0 ? opt.onSwitch : undefined, key: i === 0 ? opt.key : `${opt.key || 'site'}_c${i}`,
     onPick(s, from) {
-      const S2 = layGet(opt); S2.syms[i] = s; laySet(opt, S2);
+      const S2 = layGet(opt);
+      if (S2.sync.sym) { for (let j = 0; j < n; j++) S2.syms[j] = s; laySet(opt, S2); G.cells.forEach((c, j) => { c?.kill(); const bx = el.querySelector(`[data-cell="${j}"]`); if (bx) mountOne(bx, s, cellOpt(j)).then((c2) => { if (G.dead) c2?.kill(); else G.cells[j] = c2; }); }); return; }
+      S2.syms[i] = s; laySet(opt, S2);
       from?.kill(); const box = el.querySelector(`[data-cell="${i}"]`); if (!box) return;
       mountOne(box, s, cellOpt(i)).then((c) => { if (G.dead) c?.kill(); else G.cells[i] = c; });
     },

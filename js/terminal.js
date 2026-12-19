@@ -9,7 +9,7 @@
 
 import * as CH from './charts.js';
 import * as SC from './scan.js';
-import * as PC from './prochart.js?v=20261219b';
+import * as PC from './prochart.js?v=20261219c';
 
 let H = null; // helpers from app.js
 export function setHelpers(h) { H = h; SC.setHelpers(h); }

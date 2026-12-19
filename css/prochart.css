@@ -243,3 +243,49 @@
 .pc .pc-ssi:hover, .pc .pc-ssi.on { background: var(--pc-hov); }
 .pc-ssr .pc-fine { padding: 0 var(--s-5); }
 .pc-symbtn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- round 4 (19-Dec-2026): favorites, custom intervals, more chart types, layouts ---- */
+.pc-fir { display: flex; align-items: center; position: relative; }
+.pc-fir > button:first-child { flex: 1; min-width: 0; }
+.pc-menu .pc-fir > button:first-child { display: flex; align-items: center; gap: var(--s-2); }
+.pc-star { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--pc-mut); opacity: 0; }
+.pc-fir:hover .pc-star, .pc-irow:hover .pc-star, .pc-star.on { opacity: 1; }
+.pc-star:hover { background: var(--pc-hov); color: var(--pc-ink); }
+.pc-menu .pc-star { width: 28px !important; padding: 0 !important; display: grid !important; }
+.pc-xbtn { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--pc-mut); opacity: 0; }
+.pc-menu .pc-xbtn { width: 24px !important; padding: 0 !important; display: grid !important; }
+.pc-fir:hover .pc-xbtn { opacity: 1; }
+.pc-xbtn:hover { background: var(--pc-hov); color: var(--pc-ink); }
+.pc-favm { min-width: 230px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.pc-menu .pc-addint { color: var(--pc-acc); }
+.pc-tyi svg { flex: none; }
+.pc-ftypes { display: inline-flex; gap: 2px; }
+.pc-ftypes button { height: 30px; min-width: 30px; padding: 0 4px; border-radius: var(--r-sm); display: inline-grid; place-items: center; }
+.pc-ftypes button:hover { background: var(--pc-hov); }
+.pc-ftypes button.on { color: var(--pc-acc); }
+.pc-top > .pc-chev2 { min-width: 16px; padding: 0 2px; }
+.pc-top > .pc-chev2 svg { transform: rotate(90deg); }
+.pc-indfm { min-width: 250px; }
+.pc-ftabs { display: flex; gap: 4px; padding: 4px 8px 6px; border-bottom: 1px solid var(--pc-line); margin-bottom: 4px; }
+.pc-menu .pc-ftabs button { width: auto; padding: 4px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.pc-menu .pc-ftabs button.on { background: var(--pc-acc-soft); color: var(--pc-acc); }
+.pc-menu kbd { float: right; font: inherit; font-size: var(--fs-xs); color: var(--pc-mut); margin-left: 16px; }
+.pc-irow { display: flex; align-items: center; gap: 2px; }
+.pc-irow > button[data-add] { flex: 1; min-width: 0; }
+.pc-ilist .pc-irow .pc-star { width: 28px; padding: 0; justify-content: center; }
+.pc-grow2 { flex: 1 1 auto; min-height: 8px; }
+.pc-hr2 { display: block; height: 1px; margin: 4px 0; background: var(--pc-line); }
+.pc-favbar { position: absolute; z-index: 12; display: flex; align-items: center; gap: 1px; padding: 2px; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: var(--r-md); box-shadow: 0 4px 16px rgba(0, 0, 0, .22); }
+.pc-favbar[hidden] { display: none; }
+.pc-favbar .pc-tb { width: 32px; height: 32px; }
+.pc-fgrip { width: 14px; height: 32px; display: grid; place-items: center; color: var(--pc-mut); cursor: grab; touch-action: none; }
+.pc-fgrip:active { cursor: grabbing; }
+.pc-ftxt textarea { width: 100%; min-height: 44px; resize: vertical; font: inherit; padding: 6px 8px; border-radius: var(--r-sm); border: 1px solid var(--pc-line); background: var(--pc-bg); color: var(--pc-ink); }
+.pc-tfadd .pc-ctl { display: inline-flex; gap: 6px; align-items: center; }
+.pc-tfadd input { width: 64px; }
+.pc-laym { width: 270px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.pc-laym .pc-layrow { grid-template-columns: repeat(5, 1fr); padding-bottom: 2px; }
+.pc-laym .pc-lay span:empty { display: none; }
+.pc-mid { position: relative; }
+.pc[data-cur="hcur"] .pc-stage, .pc[data-cur="vcur"] .pc-stage { cursor: crosshair; }
+.pc[data-cur="demo"] .pc-stage { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Ccircle cx='18' cy='18' r='15' fill='%23F23645' fill-opacity='.18' stroke='%23F23645' stroke-opacity='.7'/%3E%3Ccircle cx='18' cy='18' r='2.5' fill='%23F23645'/%3E%3C/svg%3E") 18 18, crosshair; }

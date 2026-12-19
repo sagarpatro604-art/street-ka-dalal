@@ -4,15 +4,15 @@ import { mountDalal, setDalalContext, openDalal } from './dalal.js';
 import * as CH from './charts.js';
 import * as RS from './research.js';
 import * as LB from './library.js';
-import * as T from './terminal.js?v=20261219b';
+import * as T from './terminal.js?v=20261219c';
 import * as SC from './scan.js';
 import * as DC from './discover.js?v=20261218cl';
 import * as RP from './resplus.js?v=20261218cl';
 import * as AR from './archive.js?v=20261218cl';
 import * as NR from './newsroom.js?v=20261218b';
 import * as LP from './landing.js';
-import * as PC from './prochart.js?v=20261219b';
-import * as CM from './chartmode.js?v=20261219b';
+import * as PC from './prochart.js?v=20261219c';
+import * as CM from './chartmode.js?v=20261219c';
 import * as AN from './analytics.js';
 import { startTracking, sectionOf } from './track.js';
 
