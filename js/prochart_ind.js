@@ -27,6 +27,11 @@ export const pivots = (a, l, r, hi) => { const o = []; for (let i = l; i < a.len
 // kind: 'over' = drawn on the price chart, 'pane' = its own pane under it. plots: k, name, colour, type (line / hist / dots)
 const P = (k, name, c, type = 'line', w = 1) => ({ k, name, c, type, w });
 export const IND = {
+  // Volume profile, visible range: drawn by prochart.js (volume of the bars on screen at each price); no lines here
+  vrvp: { name: 'Volume profile (visible range)', short: 'VPVR', cat: 'Volume', kind: 'vp', inputs: [['rows', 'Rows', 24], ['va', 'Value area volume %', 70]], plots: [], calc: () => ({}) },
+  // indicator on indicator: moving average of another indicator's first line (worked out in prochart.js build)
+  maon: { name: 'Moving average on an indicator', short: 'MA', cat: 'Moving averages', kind: 'on', inputs: [['n', 'Length', 9], ['ty', 'Type', 'EMA', ['EMA', 'SMA', 'WMA']]], plots: [P('a', 'MA', '#FF6D00', 'line', 1)],
+    calc: (b, i) => { const c = b.map((x) => x.c), n = Math.max(1, Math.round(i.n)); return { a: i.ty === 'SMA' ? sma(c, n) : i.ty === 'WMA' ? wma(c, n) : ema(c, n) }; } },
   vol: { name: 'Volume', cat: 'Volume', kind: 'vol', inputs: [['ma', 'Volume MA length (0 = off)', 20]], plots: [P('ma', 'Volume MA', '#2962FF')],
     calc: (b, i) => ({ v: b.map((x) => x.v), ma: i.ma > 0 ? sma(b.map((x) => x.v), i.ma) : [] }) },
   sma: { name: 'Moving Average (SMA)', short: 'MA', cat: 'Moving averages', kind: 'over', inputs: [['n', 'Length', 50], ['src', 'Source', 'close']], plots: [P('a', 'MA', '#2962FF', 'line', 2)], calc: (b, i) => ({ a: sma(src(b, i.src), i.n) }) },

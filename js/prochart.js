@@ -8,20 +8,36 @@
 //             patterns, forecasting and measurement, shapes, annotation; measure, zoom in, magnet, keep drawing, lock,
 //             hide, remove (drawings kept per stock in this browser)
 //   legend: OHLC + change on hover, one row per indicator with hide / settings / remove; indicator panes under the price
-//   bottom: 1M 3M 6M YTD 1Y 3Y All, auto / log / % scale, IST clock
+//   bottom: 1M 3M 6M YTD 1Y 3Y 5Y All, Go to date (Alt+G), time zone, auto / log / % scale
+// Round 2 (19-Dec-2026, from REA captures of TradingView's own chart, docs/TV_GAP_2026-12-19.md): Settings window with
+//   TradingView's tabs (Symbol, Status line, Scales and lines, Canvas, Events), right-click menus on the chart, the price
+//   scale and the time scale, invert / indexed-to-100 scale, more chart types and intervals, zoom / scroll buttons,
+//   Compare, Bar replay on daily bars, Object tree and data window, and from the paid plans: visible-range volume
+//   profile, CSV export, indicator templates. Keyboard: Alt+R reset view, Alt+I invert, Alt+L log, Alt+P percent,
+//   Alt+G go to, left / right arrows scroll, Ctrl + up / down zoom (plain up / down stay with the page's stock list).
 // Prices: NSE daily closes (open, high, low, close, volume) from the `charts` branch; weekly / monthly made from them.
 // Live prices on our own chart: not shown (site rule of 23-Nov-2026); the TradingView option is TradingView's live BSE chart.
 // push(bar) is ready for a live feed once one is decided. Facts only, no buy / sell words.
 
 import * as LW from '../lib/lwc-5.4.0.mjs';
-import { IND, CATS, heikin, resample } from './prochart_ind.js';
-import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261218i';
+import { IND, CATS, heikin, resample, sma, ema, wma } from './prochart_ind.js?v=20261219a';
+import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261219a';
 
 const CHART_URL = 'https://raw.githubusercontent.com/sagarpatro604-art/street-ka-dalal/charts/c/';
 const KEY = 'aastra_pro_v1', DKEY = 'aastra_draw_v1';
-const TFD = { D: 1, W: 5, M: 21 };                       // trading days per bar (52-week line, future drawing points)
-const CAL = { D: 1.45, W: 7, M: 30.44 };                  // calendar days per bar
-const TYPES = [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['ha', 'Heikin Ashi'], ['bars', 'Bars'], ['line', 'Line'], ['area', 'Area'], ['baseline', 'Baseline']];
+const TFD = { D: 1, W: 5, M: 21, '3M': 63, '6M': 126, '12M': 252 };   // trading days per bar (52-week line, future drawing points)
+const CAL = { D: 1.45, W: 7, M: 30.44, '3M': 91.3, '6M': 182.6, '12M': 365.2 };   // calendar days per bar
+const TFN = { D: ['1D', '1 day'], W: ['1W', '1 week'], M: ['1M', '1 month'], '3M': ['3M', '3 months'], '6M': ['6M', '6 months'], '12M': ['12M', '12 months'] };
+// TradingView's list order; the ones that need intraday, tick or brick data are not offered (NSE daily closes only)
+const TYPES = [['bars', 'Bars'], ['candles', 'Candles'], ['hollow', 'Hollow candles'], ['line', 'Line'], ['markers', 'Line with markers'], ['step', 'Step line'], ['area', 'Area'], ['hlc', 'HLC area'], ['baseline', 'Baseline'], ['cols', 'Columns'], ['hilo', 'High-low'], ['ha', 'Heikin Ashi']];
+const LINEY = ['line', 'markers', 'step', 'area', 'baseline', 'cols'];
+const PAL = ['#00BCD4', '#E91E63', '#8BC34A', '#FFEB3B', '#9575CD', '#FF7043'];
+// Settings window defaults = TradingView's own (read from its Settings window with REA on 19-Dec-2026)
+const CFG = () => ({ prev: false, body: true, bUp: '', bDn: '', border: false, oUp: '', oDn: '', wick: true, wUp: '', wDn: '', prec: 'def', tz: 'IST',
+  title: true, titleMode: 'sym', vals: true, chgVals: true, volSL: false, dayChg: false, iTitles: true, iInputs: true, iValues: true, iBg: false,
+  lastLbl: true, lastLine: true, hiLo: false, indLbl: true, dow: true, dfmt: 'dmy', left: false,
+  bgType: 'solid', bg: '', bg2: '', vGrid: true, hGrid: true, gridC: '', crossC: '', wm: false, sTxt: '', sFs: 12, nav: 'hover', mTop: 10, mBot: 8, mRight: 10,
+  evRes: true });
 const CHEV = '<svg viewBox="0 0 6 10" width="6" height="10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 1l4 4-4 4"/></svg>';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +51,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 let UID = 0;
 const uid = () => `i${Date.now().toString(36)}${(UID++).toString(36)}`;
 const defInputs = (id) => Object.fromEntries((IND[id]?.inputs || []).map(([k, , v]) => [k, v]));
-const DEFAULT = () => ({ tf: 'D', type: 'candles', mode: 0, grid: true, up: '#089981', dn: '#F23645', magnet: 0, magMode: 1, keep: false, lock: false, hide: false, cur: 'cross', gsel: {},
+const DEFAULT = () => ({ tf: 'D', type: 'candles', mode: 0, invert: false, grid: true, cfg: CFG(), cmp: [], legOff: false, up: '#089981', dn: '#F23645', magnet: 0, magMode: 1, keep: false, lock: false, hide: false, cur: 'cross', gsel: {},
   inds: [{ u: uid(), id: 'vol', inp: defInputs('vol') }, { u: uid(), id: 'ema', inp: { n: 50, src: 'close' } }, { u: uid(), id: 'ema', inp: { n: 200, src: 'close' }, sty: { a: { c: '#9C27B0', w: 2 } } }, { u: uid(), id: 'res', inp: {} }] });
 
 // colours: TradingView's own, measured from its chart on 18-Dec-2026 (rising #089981, falling #F23645, volume the same at half strength)
@@ -55,41 +71,75 @@ async function chartFile(sym) {
 }
 const toDaily = (f) => f.d.map((t, i) => ({ t, o: f.o[i], h: f.h[i], l: f.l[i], c: f.c[i], v: f.v[i] || 0 })).filter((x) => x.c != null && x.h != null);
 
+// D / W / M from prochart_ind.resample; 3M / 6M / 12M = calendar quarters, half years, years built from the months
+function resampleX(d, tf) {
+  if (!['3M', '6M', '12M'].includes(tf)) return resample(d, tf);
+  const k = parseInt(tf, 10), out = [];
+  let cur = null, ck = '';
+  resample(d, 'M').forEach((x) => {
+    const key = `${x.t.slice(0, 4)}-${Math.floor((+x.t.slice(5, 7) - 1) / k)}`;
+    if (key !== ck) { cur = { ...x }; out.push(cur); ck = key; return; }
+    cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cur.v += x.v; cur.last = x.last;
+  });
+  return out;
+}
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// TradingView's date formats (Settings > Scales and lines > Date format)
+function fmtDate(t, fmt, dow) {
+  const d = new Date(t + 'T00:00:00Z'), dd = String(d.getUTCDate()).padStart(2, '0'), mm = String(d.getUTCMonth() + 1).padStart(2, '0'), y = d.getUTCFullYear(), m3 = MON[d.getUTCMonth()];
+  const s = { dmy: `${dd} ${m3} '${String(y).slice(2)}`, dmy4: `${dd} ${m3} ${y}`, mdy: `${m3} ${dd}, ${y}`, iso: `${y}-${mm}-${dd}`, num: `${dd}-${mm}-${y}` }[fmt] || `${dd} ${m3} '${String(y).slice(2)}`;
+  return dow ? `${DOW[d.getUTCDay()]} ${s}` : s;
+}
+const DFMTS = [['dmy', "29 Sep '97"], ['dmy4', '29 Sep 1997'], ['mdy', 'Sep 29, 1997'], ['iso', '1997-09-29'], ['num', '29-09-1997']];
+const ITPL = 'aastra_ind_tpl_v1';
+
 /* ======================================================================================================== */
 let ACTIVE = null;                                         // one live chart at a time (the screen shows one)
 
 export function destroy() { if (ACTIVE) { ACTIVE.kill(); ACTIVE = null; } }
 
-// mount(el, sym, {onSwitch, fullHref}) draws the whole screen into el
+// mount(el, sym, {onSwitch, fullHref}) draws the whole screen into el.
+// Other pages (Confluence Desk, 19-Dec-2026) may pass opt.load(sym) -> {d, o, h, l, c, v, res} instead of the site's
+// chart files, opt.lines = [{price, color, title}] for their own levels, opt.key to keep their settings apart.
 export async function mount(el, sym, opt = {}) {
   destroy();
   const me = { dead: false, kill() { this.dead = true; } };
   ACTIVE = me;
   el.innerHTML = '<div class="pc-wait">Loading chart</div>';
   let f;
-  try { f = await chartFile(sym); } catch { if (!me.dead) el.innerHTML = `<div class="pc-wait">No chart for ${esc(sym)} yet: we draw stocks trading Rs 50 lakh or more a day. Try the TradingView chart.</div>`; return; }
+  const getFile = opt.load || chartFile;
+  try { f = await getFile(sym); if (!f?.d?.length) throw new Error('empty'); } catch { if (!me.dead) el.innerHTML = `<div class="pc-wait">No chart for ${esc(sym)} yet: we draw stocks trading Rs 50 lakh or more a day. Try the TradingView chart.</div>`; return; }
   if (me.dead || !el.isConnected) return;
-  const S = Object.assign(DEFAULT(), load(KEY, {}));
+  const SK = opt.key ? `${KEY}_${opt.key}` : KEY;
+  const S = Object.assign(DEFAULT(), load(SK, {}));
   const allDraw = load(DKEY, {});
+  S.cfg = { ...CFG(), ...(S.cfg || {}) }; if (S.grid === false && !load(SK, {}).cfg) { S.cfg.vGrid = false; S.cfg.hGrid = false; } S.cmp ||= []; if (!TFN[S.tf]) S.tf = 'D';
+  const C = S.cfg;
   if (S.magnet === true) S.magnet = 2; S.magnet = +S.magnet || 0; if (!['cross', 'dot', 'arrow'].includes(S.cur)) S.cur = 'cross'; S.gsel ||= {};
   let draws = migrate(allDraw[sym]);
   const undo = [], redo = [];
   const daily = toDaily(f);
-  let bars = [], view = [], ch = null, main = null, volS = null, volMa = null, series = [], markersApi = null, paneOf = {}, ro = null, raf = 0, sel = null, tool = S.cur, placing = null, drag = null, sig = '', lastIdx = -1, free = false, zoomBox = null, tmp = null;
+  let PS = 'right', extra = [], cmpSer = {}, cut = null, replay = null, cmpData = {}, hl = [], vpIt = null, treeOn = false, ctx = null, bars = [], view = [], ch = null, main = null, volS = null, volMa = null, series = [], markersApi = null, paneOf = {}, ro = null, raf = 0, sel = null, tool = S.cur, placing = null, drag = null, sig = '', lastIdx = -1, free = false, zoomBox = null, tmp = null;
 
   el.innerHTML = `<div class="pc ${opt.full ? 'pc-full' : ''}" tabindex="0">
     <div class="pc-top">
       ${opt.brand || ''}${symBtn(sym, opt, `${f.s || sym} on NSE`)}
       <span class="pc-sep"></span>
-      <span class="pc-tfs">${['D', 'W', 'M'].map((t) => `<button data-tf="${t}" title="${{ D: '1 day', W: '1 week', M: '1 month' }[t]}">${t}</button>`).join('')}</span>
+      <span class="pc-tfs">${['D', 'W', 'M'].map((t) => `<button data-tf="${t}" title="${TFN[t][1]}">${t}</button>`).join('')}<button data-tf="${['D', 'W', 'M'].includes(S.tf) ? '' : S.tf}" class="pc-tfx" ${['D', 'W', 'M'].includes(S.tf) ? 'hidden' : ''}>${TFN[S.tf]?.[0] || ''}</button><button data-pc="tfm" class="pc-chev" title="Interval">${CHEV}</button></span>
+      <div class="pc-menu" data-menu="tfm" hidden><p class="pc-fh">DAYS</p>${Object.entries(TFN).map(([k, [, l]]) => `<button data-tf="${k}">${l}</button>`).join('')}<p class="pc-mut pc-fine" style="padding:4px 16px">Minutes and hours need intraday prices (not on our chart yet).</p></div>
+      <span class="pc-sep"></span>
+      <button data-pc="cmp" title="Compare or add symbol">${svg('M12 4v16M4 12h16', 18)}</button>
       <span class="pc-sep"></span>
       <span class="pc-dd"><button data-pc="type" title="Chart type">${svg('M7 4v4M7 16v4M5 8h4v8H5zM17 3v5M17 14v7M15 8h4v6h-4z')}<span class="pc-tname"></span></button><div class="pc-menu" data-menu="type" hidden>${TYPES.map(([k, l]) => `<button data-type="${k}">${l}</button>`).join('')}</div></span>
       <span class="pc-sep"></span>
       <button data-pc="ind" class="pc-wide" title="Indicators">${svg('M3 17c3-8 5-8 7-3s4 5 7-5M18 6h4M20 4v4')}<span>Indicators</span></button>
       <span class="pc-sep"></span>
+      <button data-pc="replay" class="pc-wide" title="Bar replay: pick a day, then play the bars forward one by one">${svg('M5 5v14M9 6l10 6-10 6z')}<span>Replay</span></button>
+      <span class="pc-sep"></span>
       <button data-pc="undo" title="Undo (Ctrl+Z)">${svg('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}</button>
       <button data-pc="redo" title="Redo (Ctrl+Y)">${svg('M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3')}</button>
       <span class="pc-grow"></span>
+      <button data-pc="tree" title="Object tree and data window">${svg('M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2')}</button>
       <button data-pc="shot" title="Take a snapshot (picture of the chart)">${svg('M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7')}</button>
       <button data-pc="set" title="Chart settings">${svg('M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1c.6.5 1.3.9 2 1.2L10 21h4l.5-2.6c.7-.3 1.4-.7 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z')}</button>
       <button data-pc="full" title="Full screen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>
@@ -97,20 +147,27 @@ export async function mount(el, sym, opt = {}) {
     </div>
     <div class="pc-mid">
       <div class="pc-left"></div>
-      <div class="pc-stage"><div class="pc-chart"></div><canvas class="pc-draw"></canvas><div class="pc-legs"></div><div class="pc-tip" hidden></div></div>
+      <div class="pc-stage"><div class="pc-chart"></div><canvas class="pc-draw"></canvas><div class="pc-legs"></div><div class="pc-tip" hidden></div>
+        <div class="pc-nav" data-nav="${C.nav}"><button data-nv="out" title="Zoom out">${svg('M5 12h14')}</button><button data-nv="in" title="Zoom in">${svg('M12 5v14M5 12h14')}</button><button data-nv="l" title="Scroll to the left">${svg('M14 6l-6 6 6 6')}</button><button data-nv="r" title="Scroll to the right">${svg('M10 6l6 6-6 6')}</button><button data-nv="reset" title="Reset chart view (Alt+R)">${svg('M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4')}</button></div>
+        <button class="pc-rt" data-nv="rt" title="Scroll to the most recent bar" hidden>${svg('M6 6l6 6-6 6M13 6l6 6-6 6')}</button>
+        <div class="pc-rp" hidden></div>
+      </div>
+      <div class="pc-tree" hidden></div>
     </div>
     <div class="pc-bot">
-      <span class="pc-ranges">${[['1M', 1], ['3M', 3], ['6M', 6], ['YTD', 'y'], ['1Y', 12], ['3Y', 36], ['All', 0]].map(([l, m]) => `<button data-rg="${m}">${l}</button>`).join('')}</span>
+      <span class="pc-ranges">${[['1M', 1], ['3M', 3], ['6M', 6], ['YTD', 'y'], ['1Y', 12], ['3Y', 36], ['5Y', 60], ['All', 0]].map(([l, m]) => `<button data-rg="${m}">${l}</button>`).join('')}</span>
       <span class="pc-grow"></span>
-      <span class="pc-clock"></span><span class="pc-sep"></span>
+      <button data-pc="goto" title="Go to (Alt+G)">${svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}</button><span class="pc-sep"></span>
+      <button class="pc-clock" data-pc="tz" title="Time zone"></button><span class="pc-sep"></span>
       <button data-mode="2" title="Percent scale">%</button><button data-mode="1" title="Log scale">log</button><button data-mode="0" title="Auto (normal) scale">auto</button>
     </div>
     <div class="pc-modal" hidden></div>
     <div class="pc-fly" hidden></div>
+    <div class="pc-menu pc-ctx" hidden></div>
   </div>`;
-  const root = el.querySelector('.pc'), fly = root.querySelector('.pc-fly'), left = root.querySelector('.pc-left'), box = root.querySelector('.pc-chart'), cv = root.querySelector('.pc-draw'), legs = root.querySelector('.pc-legs'), tip = root.querySelector('.pc-tip'), modal = root.querySelector('.pc-modal'), stage = root.querySelector('.pc-stage');
+  const root = el.querySelector('.pc'), cmenu = root.querySelector('.pc-ctx'), tree = root.querySelector('.pc-tree'), rpBar = root.querySelector('.pc-rp'), rtBtn = root.querySelector('.pc-rt'), fly = root.querySelector('.pc-fly'), left = root.querySelector('.pc-left'), box = root.querySelector('.pc-chart'), cv = root.querySelector('.pc-draw'), legs = root.querySelector('.pc-legs'), tip = root.querySelector('.pc-tip'), modal = root.querySelector('.pc-modal'), stage = root.querySelector('.pc-stage');
   const $$ = (s) => root.querySelectorAll(s);
-  const persist = () => save(KEY, S);
+  const persist = () => save(SK, S);
   const persistDraw = () => { const a = load(DKEY, {}); if (draws.length) a[sym] = draws; else delete a[sym]; save(DKEY, a); };
 
   // left bar, TradingView's order: each group shows its last used tool, the small arrow opens the whole group
@@ -129,6 +186,8 @@ export async function mount(el, sym, opt = {}) {
   }
   const idle = () => DT[tool]?.p === 'cur' && tool !== 'eraser';
   function paintBars() {
+    const x3 = root.querySelector('.pc-tfx'), std = ['D', 'W', 'M'].includes(S.tf);
+    if (x3) { x3.hidden = std; x3.dataset.tf = std ? '' : S.tf; x3.textContent = TFN[S.tf][0]; }
     $$('[data-tf]').forEach((b) => b.classList.toggle('on', b.dataset.tf === S.tf));
     $$('[data-mode]').forEach((b) => b.classList.toggle('on', +b.dataset.mode === S.mode));
     const sc = left.scrollTop; left.innerHTML = leftBar(); left.scrollTop = sc;
@@ -145,33 +204,53 @@ export async function mount(el, sym, opt = {}) {
     const oldN = bars.length;
     if (ch) { ch.remove(); ch = null; }
     const T = theme();
-    bars = resample(daily, S.tf);
+    const src = cut ? daily.filter((x) => x.t <= cut) : daily;
+    bars = resampleX(src, S.tf);
     bars.tfDays = TFD[S.tf];
     view = S.type === 'ha' ? heikin(bars) : bars;
+    const bg = C.bg || T.bg, gc = C.gridC || T.grid, cc = C.crossC || T.cross, prec = C.prec === 'def' ? 2 : +C.prec;
+    const sm = { top: Math.max(0, Math.min(40, +C.mTop || 0)) / 100, bottom: Math.max(0, Math.min(40, +C.mBot || 0)) / 100 };
+    const bday = (t) => (typeof t === 'string' ? t : typeof t === 'number' ? new Date(t * 1000).toISOString().slice(0, 10) : `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`);
     ch = LW.createChart(box, {
       autoSize: true,
-      layout: { background: { type: 'solid', color: T.bg }, textColor: T.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif', attributionLogo: true,
+      layout: { background: C.bgType === 'grad' ? { type: LW.ColorType.VerticalGradient, topColor: bg, bottomColor: C.bg2 || bg } : { type: 'solid', color: bg }, textColor: C.sTxt || T.text, fontSize: +C.sFs || 12, fontFamily: '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif', attributionLogo: true,
         panes: { separatorColor: T.line, separatorHoverColor: alpha('#2962FF', 0.25), enableResize: true } },
-      grid: { vertLines: { color: T.grid, visible: S.grid }, horzLines: { color: T.grid, visible: S.grid } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
-      timeScale: { borderVisible: false, rightOffset: 8, barSpacing: S.tf === 'D' ? 7 : 9, minBarSpacing: 0.6 },
-      crosshair: { mode: LW.CrosshairMode.Normal, vertLine: { color: T.cross, style: LW.LineStyle.Dashed, width: 1, labelBackgroundColor: T.crossLab, visible: S.cur === 'cross' }, horzLine: { color: T.cross, style: LW.LineStyle.Dashed, width: 1, labelBackgroundColor: T.crossLab, visible: S.cur === 'cross' } },
-      localization: { locale: 'en-IN', priceFormatter: (p) => f2(p) },
+      grid: { vertLines: { color: gc, visible: C.vGrid }, horzLines: { color: gc, visible: C.hGrid } },
+      leftPriceScale: { visible: !!C.left, borderVisible: false, invertScale: !!S.invert, scaleMargins: sm },
+      rightPriceScale: { visible: !C.left, borderVisible: false, invertScale: !!S.invert, scaleMargins: sm },
+      timeScale: { borderVisible: false, rightOffset: Math.max(0, Math.min(100, +C.mRight || 0)), barSpacing: S.tf === 'D' ? 7 : 9, minBarSpacing: 0.6 },
+      crosshair: { mode: LW.CrosshairMode.Normal, vertLine: { color: cc, style: LW.LineStyle.Dashed, width: 1, labelBackgroundColor: T.crossLab, visible: S.cur === 'cross' }, horzLine: { color: cc, style: LW.LineStyle.Dashed, width: 1, labelBackgroundColor: T.crossLab, visible: S.cur === 'cross' } },
+      localization: { locale: 'en-IN', priceFormatter: (p) => f2(p, prec), timeFormatter: (t) => fmtDate(bday(t), C.dfmt, C.dow && S.tf === 'D') },
       handleScroll: { vertTouchDrag: false },
     });
-    const up = S.up, dn = S.dn;
-    const ohlc = view.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c }));
+    PS = C.left ? 'left' : 'right';
+    const up = S.up, dn = S.dn, isUp = (b, i) => (C.prev ? b.c >= (view[i - 1]?.c ?? b.o) : b.c >= b.o);
+    const oU = C.oUp || up, oD = C.oDn || dn, wU = C.wUp || up, wD = C.wDn || dn;
+    const common = { priceScaleId: PS, priceLineVisible: !!C.lastLine, priceLineStyle: LW.LineStyle.Dotted, lastValueVisible: !!C.lastLbl, priceFormat: { type: 'price', precision: prec, minMove: 1 / 10 ** prec } };
+    const ohlc = view.map((b, i) => { const o = { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c }; if (C.prev) { const u = isUp(b, i); o.color = C.body ? (u ? up : dn) : 'rgba(0,0,0,0)'; o.borderColor = u ? oU : oD; o.wickColor = u ? wU : wD; } return o; });
     const line = view.map((b) => ({ time: b.t, value: b.c }));
-    const common = { priceLineVisible: true, priceLineStyle: LW.LineStyle.Dotted, lastValueVisible: true };
-    if (S.type === 'bars') main = ch.addSeries(LW.BarSeries, { upColor: up, downColor: dn, thinBars: false, ...common });
-    else if (S.type === 'line') main = ch.addSeries(LW.LineSeries, { color: '#2962FF', lineWidth: 2, ...common });
-    else if (S.type === 'area') main = ch.addSeries(LW.AreaSeries, { lineColor: '#2962FF', topColor: alpha('#2962FF', 0.28), bottomColor: alpha('#2962FF', 0.02), lineWidth: 2, ...common });
-    else if (S.type === 'baseline') main = ch.addSeries(LW.BaselineSeries, { baseValue: { type: 'price', price: view[Math.max(0, view.length - 250)]?.c || 0 }, topLineColor: up, topFillColor1: alpha(up, 0.28), topFillColor2: alpha(up, 0.05), bottomLineColor: dn, bottomFillColor1: alpha(dn, 0.05), bottomFillColor2: alpha(dn, 0.28), ...common });
-    else if (S.type === 'hollow') main = ch.addSeries(LW.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn, ...common });
-    else main = ch.addSeries(LW.CandlestickSeries, { upColor: up, downColor: dn, borderVisible: false, wickUpColor: up, wickDownColor: dn, ...common });
-    main.setData(['line', 'area', 'baseline'].includes(S.type) ? line : ohlc);
-    main.priceScale().applyOptions({ mode: S.mode });
-    series = []; paneOf = {}; volS = null; volMa = null;
+    extra = [];
+    const BLUE = '#2962FF';
+    if (S.type === 'bars') { main = ch.addSeries(LW.BarSeries, { upColor: up, downColor: dn, thinBars: false, ...common }); main.setData(C.prev ? view.map((b, i) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c, color: isUp(b, i) ? up : dn })) : ohlc); }
+    else if (S.type === 'line' || S.type === 'markers' || S.type === 'step') { main = ch.addSeries(LW.LineSeries, { color: BLUE, lineWidth: 2, lineType: S.type === 'step' ? LW.LineType.WithSteps : LW.LineType.Simple, pointMarkersVisible: S.type === 'markers', pointMarkersRadius: 2.5, ...common }); main.setData(line); }
+    else if (S.type === 'area') { main = ch.addSeries(LW.AreaSeries, { lineColor: BLUE, topColor: alpha(BLUE, 0.28), bottomColor: alpha(BLUE, 0.02), lineWidth: 2, ...common }); main.setData(line); }
+    else if (S.type === 'baseline') { main = ch.addSeries(LW.BaselineSeries, { baseValue: { type: 'price', price: view[Math.max(0, view.length - 250)]?.c || 0 }, topLineColor: up, topFillColor1: alpha(up, 0.28), topFillColor2: alpha(up, 0.05), bottomLineColor: dn, bottomFillColor1: alpha(dn, 0.05), bottomFillColor2: alpha(dn, 0.28), ...common }); main.setData(line); }
+    else if (S.type === 'cols') { main = ch.addSeries(LW.HistogramSeries, { ...common, base: 0 }); main.setData(view.map((b, i) => ({ time: b.t, value: b.c, color: alpha(isUp(b, i) ? up : dn, 0.75) }))); }
+    else if (S.type === 'hlc') {
+      // HLC area: the high and low lines with the band between them filled, close as the main line (TradingView's look)
+      const hiS = ch.addSeries(LW.AreaSeries, { priceScaleId: PS, lineColor: alpha(up, 0.7), lineWidth: 1, topColor: alpha(up, 0.18), bottomColor: alpha(up, 0.18), priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      hiS.setData(view.map((b) => ({ time: b.t, value: b.h })));
+      const loS = ch.addSeries(LW.AreaSeries, { priceScaleId: PS, lineColor: alpha(dn, 0.7), lineWidth: 1, topColor: bg, bottomColor: bg, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      loS.setData(view.map((b) => ({ time: b.t, value: b.l })));
+      extra.push(hiS, loS);
+      main = ch.addSeries(LW.LineSeries, { color: BLUE, lineWidth: 2, ...common }); main.setData(line);
+    }
+    else if (S.type === 'hilo') { main = ch.addSeries(LW.CandlestickSeries, { upColor: BLUE, downColor: BLUE, borderVisible: false, wickVisible: false, ...common }); main.setData(view.map((b) => ({ time: b.t, open: b.h, high: b.h, low: b.l, close: b.l }))); }
+    else if (S.type === 'hollow') { main = ch.addSeries(LW.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn, ...common }); main.setData(ohlc); }
+    else { main = ch.addSeries(LW.CandlestickSeries, { upColor: C.body ? up : 'rgba(0,0,0,0)', downColor: C.body ? dn : 'rgba(0,0,0,0)', borderVisible: !!C.border || !C.body, borderUpColor: oU, borderDownColor: oD, wickVisible: !!C.wick, wickUpColor: wU, wickDownColor: wD, ...common }); main.setData(ohlc); }
+    applyMode();
+    if (C.wm) LW.createTextWatermark(ch.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [{ text: sym, color: alpha(T.muted, 0.16), fontSize: 72, fontStyle: 'bold' }, { text: `${TFN[S.tf][1]} · NSE`, color: alpha(T.muted, 0.16), fontSize: 20 }] });
+    series = []; paneOf = {}; volS = null; volMa = null; vpIt = null; hl = [];
     let pane = 0;
     const marks = [];
     S.inds.forEach((it) => {
@@ -180,10 +259,20 @@ export async function mount(el, sym, opt = {}) {
       const inp = { ...defInputs(it.id), ...it.inp };
       const vis = !it.hidden;
       if (def.kind === 'mark') {
-        if (it.id === 'res' && vis) (f.res || []).forEach((d) => { const i = bars.findIndex((b) => (b.last || b.t) >= d); if (i >= 0) marks.push({ time: bars[i].t, position: 'belowBar', color: '#FF9800', shape: 'square', size: 0.8, text: 'R' }); });
+        if (it.id === 'res' && vis && C.evRes) (f.res || []).forEach((d) => { const i = bars.findIndex((b) => (b.last || b.t) >= d); if (i >= 0) marks.push({ time: bars[i].t, position: 'belowBar', color: '#FF9800', shape: 'square', size: 0.8, text: 'R' }); });
         return;
       }
-      const out = def.calc(bars, inp);
+      if (def.kind === 'vp') { vpIt = it; series.push({ it, def, out: {}, s: [], pane: 0 }); return; }
+      let out, onPane = null;
+      if (def.kind === 'on') {
+        // indicator on indicator: a moving average of another indicator's first line, drawn in that indicator's pane
+        const sE = series.find((x) => x.it.u === it.on && x.def.kind !== 'vp');
+        if (!sE) return;
+        const arr = sE.def.kind === 'vol' ? bars.map((b) => b.v) : sE.out[sE.def.plots[0].k] || [];
+        const n = Math.max(1, Math.min(500, Math.round(+inp.n || 9)));
+        out = { a: inp.ty === 'SMA' ? sma(arr, n) : inp.ty === 'WMA' ? wma(arr, n) : ema(arr, n) };
+        onPane = sE.pane; it.onName = sE.def.short || sE.def.name;
+      } else out = def.calc(bars, inp);
       if (def.kind === 'vol') {
         volS = ch.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false, visible: vis });
         volS.setData(bars.map((b, i) => ({ time: b.t, value: b.v, color: alpha(b.c >= b.o ? up : dn, 0.5) })));
@@ -192,16 +281,16 @@ export async function mount(el, sym, opt = {}) {
         series.push({ it, def, out, s: [volS, volMa].filter(Boolean), pane: 0 });
         return;
       }
-      const p = def.kind === 'pane' ? ++pane : 0;
+      const p = onPane != null ? onPane : def.kind === 'pane' ? ++pane : 0;
       paneOf[it.u] = p;
       const ss = def.plots.map((pl) => {
         const st = sty(it, pl), data = out[pl.k] || [];
         let s;
         if (pl.type === 'hist') {
-          s = ch.addSeries(LW.HistogramSeries, { priceLineVisible: false, lastValueVisible: false, visible: vis }, p);
+          s = ch.addSeries(LW.HistogramSeries, { priceScaleId: PS, priceLineVisible: false, lastValueVisible: false, visible: vis }, p);
           s.setData(bars.map((b, i) => (data[i] == null ? { time: b.t } : { time: b.t, value: data[i], color: histCol(it.id, data, i, st.c, inp) })));
         } else {
-          s = ch.addSeries(LW.LineSeries, { color: st.c, lineWidth: st.w, priceLineVisible: false, lastValueVisible: def.kind === 'pane', crosshairMarkerVisible: false, visible: vis, lineVisible: pl.type !== 'dots', pointMarkersVisible: pl.type === 'dots', pointMarkersRadius: 1.5, lineType: it.id === 'st' ? LW.LineType.WithSteps : LW.LineType.Simple }, p);
+          s = ch.addSeries(LW.LineSeries, { color: st.c, lineWidth: st.w, priceLineVisible: false, lastValueVisible: def.kind === 'pane' || (onPane > 0) ? !!C.indLbl : false, priceScaleId: onPane === 0 && series.find((x) => x.it.u === it.on)?.def.kind === 'vol' ? 'vol' : PS, crosshairMarkerVisible: false, visible: vis, lineVisible: pl.type !== 'dots', pointMarkersVisible: pl.type === 'dots', pointMarkersRadius: 1.5, lineType: it.id === 'st' ? LW.LineType.WithSteps : LW.LineType.Simple }, p);
           s.setData(pts(data));
         }
         return s;
@@ -213,13 +302,26 @@ export async function mount(el, sym, opt = {}) {
       series.push({ it, def, out, s: ss, pane: p });
     });
     if (marks.length) markersApi = LW.createSeriesMarkers(main, marks.sort((a, b) => (a.time < b.time ? -1 : 1)));
+    (opt.lines || []).forEach((x) => { if (x?.price != null && isFinite(x.price)) main.createPriceLine({ price: +x.price, color: x.color || '#2962FF', lineWidth: x.width || 1, lineStyle: x.style ?? (x.dash ? LW.LineStyle.Dashed : LW.LineStyle.Solid), axisLabelVisible: true, title: x.title || '' }); });
+    // Compare: other stocks as lines on the same scale (TradingView switches the scale to percent while comparing)
+    S.cmp.forEach((c, k) => {
+      const d = cmpData[c.s];
+      if (!d) { loadCmp(c.s); return; }
+      const m = new Map(resampleX(cut ? d.filter((x) => x.t <= cut) : d, S.tf).map((x) => [x.t, x.c]));
+      const s2 = ch.addSeries(LW.LineSeries, { priceScaleId: PS, color: c.c || PAL[k % PAL.length], lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: c.s, crosshairMarkerVisible: false, visible: !c.hidden });
+      s2.setData(bars.map((b) => (m.has(b.t) ? { time: b.t, value: m.get(b.t) } : { time: b.t })));
+      cmpSer[c.s] = s2;
+    });
+    applyMode();
     // pane heights: price pane gets the room, each indicator pane about a fifth (TradingView's split)
     const ps = ch.panes();
     if (ps.length > 1) { ps[0].setStretchFactor(1); ps.slice(1).forEach((x) => x.setStretchFactor(ps.length > 3 ? 0.22 : 0.28)); }
     const n = bars.length;
     if (rng && oldN) { const shift = n - oldN; ch.timeScale().setVisibleLogicalRange({ from: rng.from + shift, to: rng.to + shift }); }
-    else ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (S.tf === 'D' ? 150 : S.tf === 'W' ? 120 : n)), to: n + 8 });
+    else defaultRange();
     ch.subscribeCrosshairMove(onMove);
+    ch.timeScale().subscribeVisibleLogicalRangeChange(onRange);
+    onRange();
     legend(-1);
     requestAnimationFrame(() => { if (ch) legend(lastIdx); });
     paintBars();
@@ -233,31 +335,285 @@ export async function mount(el, sym, opt = {}) {
     return c;
   }
 
+  /* ---------------- round 2 helpers (19-Dec-2026): scale modes, view, compare, volume profile, menus ---------------- */
+  // price scale: 0 regular, 1 log, 2 percent, 3 indexed to 100; compare forces percent like TradingView
+  function applyMode() { if (!main) return; const m = S.cmp.length && S.mode < 2 ? 2 : S.mode; try { main.priceScale().applyOptions({ mode: m, invertScale: !!S.invert }); } catch { /* chart gone */ } }
+  function defaultRange() { const n = bars.length; ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (S.tf === 'D' ? 150 : S.tf === 'W' ? 120 : n)), to: n + Math.max(0, +C.mRight || 0) }); }
+  function resetView() { if (!ch) return; ch.panes().forEach((p) => { try { p.priceScale(PS).applyOptions({ autoScale: true }); } catch { /* no scale */ } }); try { main.priceScale().applyOptions({ autoScale: true }); } catch { /* none */ } defaultRange(); }
+  function zoomBy(fct) { const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const w = Math.max(5, (r.to - r.from) * fct); ts.setVisibleLogicalRange({ from: r.to - w, to: r.to }); }
+  function scrollBy(k) { const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.from + k, to: r.to + k }); }
+  let toastT = 0;
+  function toast(msg) { tip.textContent = msg; tip.hidden = false; tip.classList.add('pc-toast'); clearTimeout(toastT); toastT = setTimeout(() => { tip.hidden = true; }, 2600); }
+  // visible-range high / low lines and the scroll-to-latest button follow the visible bars
+  function onRange() {
+    if (!ch || !main) return;
+    const r = ch.timeScale().getVisibleLogicalRange(), n = bars.length;
+    rtBtn.hidden = !r || r.to >= n - 1;
+    hl.forEach((x) => { try { main.removePriceLine(x); } catch { /* gone */ } }); hl = [];
+    if (C.hiLo && r && !LINEY.includes(S.type)) {
+      let hi = -Infinity, lo = Infinity;
+      for (let i = Math.max(0, Math.floor(r.from)); i <= Math.min(n - 1, Math.ceil(r.to)); i++) { hi = Math.max(hi, view[i].h); lo = Math.min(lo, view[i].l); }
+      if (isFinite(hi)) [[hi, 'High'], [lo, 'Low']].forEach(([p, t]) => hl.push(main.createPriceLine({ price: p, color: theme().muted, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: t })));
+    }
+    dirty();
+  }
+  const cmpWait = new Set();
+  async function loadCmp(s2) {
+    if (cmpWait.has(s2)) return;
+    cmpWait.add(s2);
+    try { cmpData[s2] = toDaily(await getFile(s2)); } catch { S.cmp = S.cmp.filter((x) => x.s !== s2); persist(); toast(`No chart for ${s2}: we draw stocks trading Rs 50 lakh or more a day`); }
+    cmpWait.delete(s2);
+    if (!me.dead) build();
+  }
+  function cmpDialog() {
+    openModal(`<div class="pc-dh"><h3>Compare symbol</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <input class="pc-search" placeholder="NSE symbol, for example TCS or NIFTYBEES" aria-label="Symbol to compare" maxlength="20">
+      <p class="pc-mut pc-fine">Adds the stock as a line on the same scale. The scale shows percent change while comparing, the way TradingView does.</p>
+      ${S.cmp.length ? `<p class="pc-sec">On the chart</p>${S.cmp.map((c, k) => `<label class="pc-f"><span><span class="pc-dot" style="background:${c.c || PAL[k % PAL.length]}"></span>${esc(c.s)}</span><button data-m="rmc" data-s="${esc(c.s)}">Remove</button></label>`).join('')}` : ''}
+      <div class="pc-btns"><span class="pc-grow"></span><button data-m="close">Close</button><button data-m="addc" class="pc-ok">Add</button></div>`, (m, act, b) => {
+      if (act === 'rmc') { S.cmp = S.cmp.filter((x) => x.s !== b.dataset.s); persist(); build(); return true; }
+      if (act === 'addc') {
+        const v = m.querySelector('.pc-search').value.trim().toUpperCase().replace(/^NSE:/, '');
+        if (!/^[A-Z0-9&_-]{1,20}$/.test(v) || v === sym) return;
+        if (!S.cmp.some((x) => x.s === v)) { if (S.cmp.length >= 6) { toast('Up to 6 symbols at once'); return true; } S.cmp.push({ s: v, c: PAL[S.cmp.length % PAL.length] }); persist(); loadCmp(v); }
+        return true;
+      }
+    });
+    modal.querySelector('.pc-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') modal.querySelector('[data-m="addc"]').click(); });
+  }
+  // Volume profile, visible range (a paid-plan tool on TradingView): volume at each price of the bars on screen,
+  // up volume blue, down volume yellow, value area brighter, point of control (busiest price) as a red line
+  function drawVP(g, R) {
+    const r = ch.timeScale().getVisibleLogicalRange(); if (!r) return;
+    const inp = { ...defInputs('vrvp'), ...vpIt.inp }, rows = Math.max(6, Math.min(200, Math.round(+inp.rows || 24))), vaP = Math.max(10, Math.min(100, +inp.va || 70)) / 100;
+    const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(bars.length - 1, Math.ceil(r.to)); if (i1 <= i0) return;
+    let hi = -Infinity, lo = Infinity;
+    for (let i = i0; i <= i1; i++) { hi = Math.max(hi, bars[i].h); lo = Math.min(lo, bars[i].l); }
+    if (!(hi > lo)) return;
+    const step = (hi - lo) / rows, upv = new Array(rows).fill(0), dnv = new Array(rows).fill(0);
+    for (let i = i0; i <= i1; i++) {
+      const b = bars[i], a = Math.max(0, Math.min(rows - 1, Math.floor((b.l - lo) / step))), z = Math.max(0, Math.min(rows - 1, Math.floor((b.h - lo) / step))), sh = (b.v || 0) / (z - a + 1);
+      for (let k = a; k <= z; k++) (b.c >= b.o ? upv : dnv)[k] += sh;
+    }
+    const tot = upv.map((v, k) => v + dnv[k]), all = tot.reduce((x, y) => x + y, 0), maxV = Math.max(...tot); if (!maxV) return;
+    const poc = tot.indexOf(maxV);
+    let a = poc, z = poc, acc = tot[poc];
+    while (acc < vaP * all && (a > 0 || z < rows - 1)) { const dn = a > 0 ? tot[a - 1] : -1, upn = z < rows - 1 ? tot[z + 1] : -1; if (upn >= dn) acc += tot[++z]; else acc += tot[--a]; }
+    const W = R.w * 0.28;
+    g.save();
+    for (let k = 0; k < rows; k++) {
+      const y0 = main.priceToCoordinate(lo + k * step), y1 = main.priceToCoordinate(lo + (k + 1) * step); if (y0 == null || y1 == null) continue;
+      const top = Math.min(y0, y1) + 0.5, h = Math.max(1, Math.abs(y0 - y1) - 1), wU = (W * upv[k]) / maxV, wD = (W * dnv[k]) / maxV, inVA = k >= a && k <= z;
+      g.fillStyle = alpha('#2962FF', inVA ? 0.55 : 0.25); g.fillRect(R.w - wU - wD, top, wU, h);
+      g.fillStyle = alpha('#FBC02D', inVA ? 0.55 : 0.25); g.fillRect(R.w - wD, top, wD, h);
+    }
+    const yp = main.priceToCoordinate(lo + (poc + 0.5) * step);
+    if (yp != null) { g.strokeStyle = '#F23645'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, yp); g.lineTo(R.w, yp); g.stroke(); }
+    g.restore();
+  }
+  // chart data as a CSV file: every bar on the chart with each indicator's values (TradingView: Export chart data, Plus plan)
+  function exportCsv() {
+    const cols = ['time', 'open', 'high', 'low', 'close', 'volume'], get = [];
+    series.forEach(({ it, def, out }) => { if (def.kind === 'vp') return; def.plots.forEach((pl) => { cols.push(`${def.short || def.name}${def.plots.length > 1 ? ` ${pl.name}` : ''}`.replace(/,/g, ' ')); get.push((i) => out[pl.k]?.[i]); }); });
+    S.cmp.forEach((c) => { const m = new Map(resampleX(cmpData[c.s] || [], S.tf).map((x) => [x.t, x.c])); cols.push(c.s); get.push((i) => m.get(bars[i].t)); });
+    const lines = [cols.join(',')].concat(bars.map((b, i) => [b.t, b.o, b.h, b.l, b.c, b.v, ...get.map((fn) => { const v = fn(i); return v == null || !isFinite(v) ? '' : +(+v).toFixed(4); })].join(',')));
+    const a = document.createElement('a'); a.download = `${sym}_${TFN[S.tf][0]}_${bars[bars.length - 1].t}.csv`; a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /* ---------------- right-click menus (TradingView's: chart, price scale, time scale, a drawing) ---------------- */
+  function showCtx(x, y, items) {
+    cmenu.innerHTML = items.map((it) => (it === '-' ? '<span class="pc-mhr"></span>' : it.h ? `<p class="pc-fh">${esc(it.h)}</p>` : `<button data-cx="${it.k}" class="${it.on ? 'on' : ''}" ${it.dis ? 'disabled' : ''}><span class="pc-ck">${it.on ? svg('M5 12l5 5 9-10', 14) : ''}</span><span>${esc(it.t)}</span><kbd>${esc(it.kb || '')}</kbd></button>`)).join('');
+    cmenu.hidden = false;
+    const w = cmenu.offsetWidth, h = cmenu.offsetHeight;
+    cmenu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - w - 4))}px`; cmenu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - h - 4))}px`;
+    ctx = Object.fromEntries(items.filter((it) => it.k).map((it) => [it.k, it.run]));
+  }
+  function hideCtx() { if (cmenu.hidden) return; cmenu.hidden = true; cmenu.innerHTML = ''; ctx = null; }
+  cmenu.addEventListener('click', (e) => { const b = e.target.closest('[data-cx]'); if (!b || !ctx) return; e.stopPropagation(); const fn = ctx[b.dataset.cx]; hideCtx(); fn?.(); });
+  stage.addEventListener('contextmenu', (e) => {
+    if (!ch) return;
+    e.preventDefault(); e.stopPropagation(); closeFly();
+    const s = stage.getBoundingClientRect(), R = paneRect(), x = e.clientX - s.left, y = e.clientY - s.top;
+    const paneEls = ch.panes().map((p) => p.getHTMLElement().getBoundingClientRect()), lastBottom = paneEls[paneEls.length - 1].bottom - s.top;
+    const onPrice = x > R.x + R.w || x < R.x, onTime = y > lastBottom;
+    if (onTime) { showCtx(e.clientX, e.clientY, timeItems()); return; }
+    if (onPrice) { showCtx(e.clientX, e.clientY, priceItems()); return; }
+    const cx = x - R.x, cy = y - R.y, h = cy >= 0 && cy <= R.h ? hitAt(cx, cy) : null;
+    if (h) { sel = h.d; dirty(); showCtx(e.clientX, e.clientY, drawItems(h.d)); return; }
+    const pt = cy >= 0 && cy <= R.h ? toPt(cx, cy, 0) : null;
+    showCtx(e.clientX, e.clientY, chartItems(pt));
+  }, true);
+  const modeItems = () => [
+    { k: 'reg', t: 'Regular', on: S.mode === 0 && !S.cmp.length, run: () => setMode(0) },
+    { k: 'pct', t: 'Percent', kb: 'Alt + P', on: S.mode === 2 || (S.cmp.length > 0 && S.mode < 2), run: () => setMode(2) },
+    { k: 'idx', t: 'Indexed to 100', on: S.mode === 3, run: () => setMode(3) },
+    { k: 'log', t: 'Logarithmic', kb: 'Alt + L', on: S.mode === 1 && !S.cmp.length, run: () => setMode(1) }];
+  function priceItems() {
+    let auto = true; try { auto = main.priceScale().options().autoScale; } catch { /* none */ }
+    return [{ k: 'auto', t: 'Auto (fits data to screen)', on: auto, run: () => { main.priceScale().applyOptions({ autoScale: true }); } },
+      { k: 'inv', t: 'Invert scale', kb: 'Alt + I', on: !!S.invert, run: () => { S.invert = !S.invert; persist(); applyMode(); dirty(); } }, '-',
+      ...modeItems(), '-',
+      { k: 'side', t: C.left ? 'Move scale to right' : 'Move scale to left', run: () => { C.left = !C.left; persist(); build(); } },
+      { h: 'Labels' },
+      { k: 'lbl', t: 'Symbol last value', on: !!C.lastLbl, run: () => { C.lastLbl = !C.lastLbl; persist(); build(); } },
+      { k: 'ilbl', t: 'Indicators last value', on: !!C.indLbl, run: () => { C.indLbl = !C.indLbl; persist(); build(); } },
+      { h: 'Lines' },
+      { k: 'pl', t: 'Symbol last price line', on: !!C.lastLine, run: () => { C.lastLine = !C.lastLine; persist(); build(); } },
+      { k: 'hl', t: 'High and low (of the bars on screen)', on: !!C.hiLo, run: () => { C.hiLo = !C.hiLo; persist(); onRange(); } }, '-',
+      { k: 'more', t: 'More settings…', run: () => chartSettings('scales') }];
+  }
+  function timeItems() {
+    return [{ h: 'Time zone' }, ...[['IST', '(UTC+5:30) Kolkata'], ['EXCH', 'Exchange (NSE, Kolkata)'], ['UTC', 'UTC']].map(([k, t]) => ({ k: `tz${k}`, t, on: C.tz === k, run: () => { C.tz = k; persist(); tick(); } })), '-',
+      { k: 'dow', t: 'Day of week on labels', on: !!C.dow, run: () => { C.dow = !C.dow; persist(); build(); } },
+      { k: 'sb', t: 'Session breaks (intraday charts only)', dis: true }, '-',
+      { k: 'more', t: 'More settings…', run: () => chartSettings('scales') }];
+  }
+  function chartItems(pt) {
+    const items = [{ k: 'reset', t: 'Reset chart view', kb: 'Alt + R', run: resetView }];
+    if (pt) items.push({ k: 'copy', t: `Copy price ${f2(pt.p)}`, run: () => { navigator.clipboard?.writeText(String(+pt.p.toFixed(2))); toast(`Copied ${f2(pt.p)}`); } });
+    items.push('-', { k: 'ind', t: `Add indicator on ${sym}…`, run: indDialog }, { k: 'cmp', t: 'Compare or add symbol…', run: cmpDialog });
+    if (pt) items.push({ k: 'note', t: `Add text note for ${sym}`, kb: 'Alt + N', run: () => { record(); const d = newDraw('text', [pt]); d.t = 'Note'; draws.push(d); sel = d; commit(); editSel(true); } });
+    if (opt.onWatch) items.push({ k: 'watch', t: `Add ${sym} to watchlist`, run: () => opt.onWatch(sym) });
+    items.push('-',
+      { k: 'hide', t: S.hide ? 'Show drawings' : 'Hide drawings', run: () => hideOpt('draw') },
+      { k: 'lock', t: S.lock ? 'Unlock drawings' : 'Lock drawings', run: () => { S.lock = !S.lock; sel = null; persist(); paintBars(); dirty(); } },
+      { k: 'rmd', t: `Remove ${draws.length} drawing${draws.length === 1 ? '' : 's'}`, dis: !draws.length, run: () => clearOpt('draw') },
+      { k: 'rmi', t: `Remove ${S.inds.length} indicator${S.inds.length === 1 ? '' : 's'}`, dis: !S.inds.length, run: () => clearOpt('ind') }, '-',
+      { k: 'tree', t: 'Object tree and data window', run: () => toggleTree(true) },
+      { k: 'goto', t: 'Go to…', kb: 'Alt + G', run: gotoDialog },
+      { k: 'csv', t: 'Export chart data (CSV)', run: exportCsv },
+      { k: 'shot', t: 'Take a snapshot', run: shot }, '-',
+      { k: 'set', t: 'Settings…', run: () => chartSettings() });
+    return items;
+  }
+  function drawItems(d) {
+    return [{ h: DT[d.k]?.n || 'Drawing' },
+      { k: 'edit', t: 'Settings…', run: editSel },
+      { k: 'clone', t: 'Clone', kb: 'Ctrl + drag', run: () => { record(); const c = JSON.parse(JSON.stringify(d)); c.id = uid(); c.pts = c.pts.map((q) => ({ d: dateOf(idxOf(q.d) + 3), p: q.p })); draws.push(c); sel = c; commit(); } },
+      { k: 'front', t: 'Bring to front', run: () => { record(); draws = draws.filter((x) => x !== d).concat([d]); commit(); } },
+      { k: 'back', t: 'Send to back', run: () => { record(); draws = [d].concat(draws.filter((x) => x !== d)); commit(); } },
+      { k: 'hid', t: 'Hide', run: () => { record(); d.h = true; sel = null; commit(); } }, '-',
+      { k: 'del', t: 'Remove', kb: 'Del', run: delSel }];
+  }
+  function setMode(m) { S.mode = m; if (m < 2 && S.cmp.length) toast('Comparing keeps the percent scale; remove the compared symbols to change it'); persist(); applyMode(); paintBars(); dirty(); }
+
+  /* ---------------- Go to (Alt+G): a date, or a custom range ---------------- */
+  function gotoDialog() {
+    const last = bars[bars.length - 1].t, first = bars[0].t;
+    openModal(`<div class="pc-dh"><h3>Go to</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <div class="pc-tabs"><button data-m="tdate" class="on">Date</button><button data-m="trange">Custom range</button></div>
+      <div data-pane="date"><label class="pc-f"><span>Date</span><input type="date" data-g="d" min="${first}" max="${last}" value="${last}"></label></div>
+      <div data-pane="range" hidden><label class="pc-f"><span>From</span><input type="date" data-g="a" min="${first}" max="${last}" value="${dateOf(Math.max(0, bars.length - 120))}"></label><label class="pc-f"><span>To</span><input type="date" data-g="b" min="${first}" max="${last}" value="${last}"></label></div>
+      <p class="pc-mut pc-fine">Prices on this chart start ${esc(fmtDate(first, C.dfmt))}.</p>
+      <div class="pc-btns"><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="go" class="pc-ok">Go to</button></div>`, (m, act) => {
+      if (act === 'tdate' || act === 'trange') { m.querySelectorAll('.pc-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === act)); m.querySelector('[data-pane="date"]').hidden = act !== 'tdate'; m.querySelector('[data-pane="range"]').hidden = act !== 'trange'; return; }
+      if (act === 'go') {
+        const ts = ch.timeScale(), r = ts.getVisibleLogicalRange(), w = r ? r.to - r.from : 120;
+        if (!m.querySelector('[data-pane="range"]').hidden) { const a = idxOf(m.querySelector('[data-g="a"]').value || first), b = idxOf(m.querySelector('[data-g="b"]').value || last); if (b > a) ts.setVisibleLogicalRange({ from: a - 0.5, to: b + 0.5 }); }
+        else { const i = idxOf(m.querySelector('[data-g="d"]').value || last); ts.setVisibleLogicalRange({ from: i - w / 2, to: i + w / 2 }); goMark = bars[Math.min(i, bars.length - 1)]?.t; dirty(); setTimeout(() => { goMark = null; dirty(); }, 2500); }
+        return true;
+      }
+    });
+  }
+  let goMark = null;
+
+  /* ---------------- Object tree and data window (right panel) ---------------- */
+  let treeTab = 'tree';
+  function toggleTree(on = !treeOn) { treeOn = on; tree.hidden = !on; root.querySelector('[data-pc="tree"]')?.classList.toggle('on', on); if (on) paintTree(); }
+  function paintTree() {
+    if (!treeOn) return;
+    const i = lastIdx >= 0 ? lastIdx : bars.length - 1, b = view[i], pb = view[i - 1];
+    let body = '';
+    if (treeTab === 'tree') {
+      const row = (attr, name, sub, hidden, extraBtn = '') => `<div class="pc-trow ${hidden ? 'pc-off' : ''}" ${attr}><span class="pc-tn">${esc(name)}${sub ? ` <span class="pc-mut">${esc(sub)}</span>` : ''}</span>${extraBtn}<button data-tr="eye" title="${hidden ? 'Show' : 'Hide'}">${svg(hidden ? 'M3 3l18 18M2 12s4-6 10-6 10 6 10 6' : 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 14)}</button><button data-tr="del" title="Remove">${svg('M6 6l12 12M18 6L6 18', 14)}</button></div>`;
+      body = `<p class="pc-fh">MAIN CHART</p><div class="pc-trow"><span class="pc-tn"><b>${esc(sym)}</b> <span class="pc-mut">${TFN[S.tf][0]} · ${esc((TYPES.find((t) => t[0] === S.type) || TYPES[1])[1])}</span></span></div>`
+        + S.cmp.map((c) => row(`data-tc="${esc(c.s)}"`, c.s, 'compare', c.hidden)).join('')
+        + (S.inds.length ? `<p class="pc-fh">INDICATORS</p>${S.inds.map((it) => row(`data-tu="${it.u}"`, IND[it.id]?.short || IND[it.id]?.name || it.id, Object.values({ ...defInputs(it.id), ...it.inp }).filter((v) => typeof v === 'number').join(' '), it.hidden)).join('')}` : '')
+        + `<p class="pc-fh">DRAWINGS (${draws.length})</p>${draws.length ? draws.map((d) => row(`data-td="${d.id}"`, DT[d.k]?.n || d.k, d.pts?.[0]?.d ? fmtDate(d.pts[0].d, C.dfmt) : '', d.h)).join('') : '<p class="pc-mut pc-fine" style="padding:0 12px">No drawings on this stock yet.</p>'}`;
+    } else {
+      const chg = pb ? b.c - pb.c : 0;
+      const kv = (k, v, c = '') => `<div class="pc-dw"><span class="pc-mut">${esc(k)}</span><span ${c ? `style="color:${c}"` : ''}>${v}</span></div>`;
+      body = `<p class="pc-fh">${esc(fmtDate(b.t, C.dfmt, S.tf === 'D'))}</p>${kv('Open', f2(b.o))}${kv('High', f2(b.h))}${kv('Low', f2(b.l))}${kv('Close', f2(b.c))}${kv('Change', `${chg >= 0 ? '+' : ''}${f2(chg)} (${pb ? ((100 * chg) / pb.c).toFixed(2) : '0.00'}%)`, chg >= 0 ? S.up : S.dn)}${kv('Volume', fv(bars[i]?.v))}`
+        + S.cmp.map((c) => { const d = cmpSer[c.s]?.dataByIndex?.(i); return kv(c.s, d?.value != null ? f2(d.value) : ''); }).join('')
+        + series.map(({ it, def, out }) => (def.kind === 'vp' ? '' : `<p class="pc-fh">${esc((def.short || def.name).toUpperCase())}</p>${def.plots.map((pl) => kv(pl.name, out[pl.k]?.[i] == null ? '' : fnum(out[pl.k][i]), sty(it, pl).c)).join('')}`)).join('');
+    }
+    tree.innerHTML = `<div class="pc-tdh"><div class="pc-tabs"><button data-tt="tree" class="${treeTab === 'tree' ? 'on' : ''}">Object tree</button><button data-tt="data" class="${treeTab === 'data' ? 'on' : ''}">Data window</button></div><button data-tr="close" title="Close">${svg('M6 6l12 12M18 6L6 18', 16)}</button></div><div class="pc-tbody">${body}</div>`;
+  }
+  tree.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tt) { treeTab = b.dataset.tt; paintTree(); return; }
+    if (b.dataset.tr === 'close') { toggleTree(false); return; }
+    const r = b.closest('.pc-trow'); if (!r) return;
+    const act = b.dataset.tr;
+    if (r.dataset.tu) { const it = S.inds.find((x) => x.u === r.dataset.tu); if (!it) return; if (act === 'eye') it.hidden = !it.hidden; else S.inds = S.inds.filter((x) => x !== it); persist(); build(); }
+    else if (r.dataset.tc) { const c = S.cmp.find((x) => x.s === r.dataset.tc); if (!c) return; if (act === 'eye') c.hidden = !c.hidden; else S.cmp = S.cmp.filter((x) => x !== c); persist(); build(); }
+    else if (r.dataset.td) { const d = draws.find((x) => x.id === r.dataset.td); if (!d) return; record(); if (act === 'eye') d.h = !d.h; else { draws = draws.filter((x) => x !== d); if (sel === d) sel = null; } commit(); }
+    paintTree();
+  });
+
+  /* ---------------- Bar replay on daily bars: pick a day, the later bars are hidden, play them one by one ---------------- */
+  function replayStart() { if (S.tf !== 'D') { S.tf = 'D'; persist(); build(false); } replay = { pick: true, play: false, speed: 1000, t: 0 }; root.classList.add('pc-rpick'); paintReplay(); toast('Click the day to start the replay from'); }
+  function replayPick(lg) { const i = Math.max(5, Math.min(bars.length - 2, Math.round(lg))); cut = bars[i].t; replay.pick = false; root.classList.remove('pc-rpick'); build(); paintReplay(); }
+  function replayStep() { const k = daily.findIndex((x) => x.t > cut); if (k < 0) { replayStop(); toast('Replay reached the latest bar'); return; } cut = daily[k].t; build(); paintReplay(); }
+  function replayPlay(on) { replay.play = on; clearInterval(replay.t); if (on) replay.t = setInterval(replayStep, replay.speed); paintReplay(); }
+  function replayStop() { if (!replay) return; clearInterval(replay.t); replay = null; cut = null; root.classList.remove('pc-rpick'); build(); paintReplay(); }
+  function paintReplay() {
+    root.querySelector('[data-pc="replay"]')?.classList.toggle('on', !!replay);
+    rpBar.hidden = !replay;
+    if (!replay) { rpBar.innerHTML = ''; return; }
+    rpBar.innerHTML = replay.pick ? `<span class="pc-mut">Click a bar to start from it</span><button data-rp="stop" title="Exit replay">${svg('M6 6l12 12M18 6L6 18', 16)}</button>`
+      : `<span class="pc-mut">${esc(fmtDate(cut, C.dfmt, true))}</span><button data-rp="pick" title="Select a new start bar">${svg('M5 5v14M9 6l10 6-10 6z', 16)}</button><button data-rp="${replay.play ? 'pause' : 'play'}" title="${replay.play ? 'Pause' : 'Play'}">${svg(replay.play ? 'M8 5v14M16 5v14' : 'M7 5l12 7-12 7z', 16)}</button><button data-rp="step" title="Forward one bar (Shift + right arrow)">${svg('M5 5l9 7-9 7zM17 5v14', 16)}</button><select data-rp="speed" title="Speed">${[[1000, '1x'], [500, '2x'], [250, '4x'], [100, '10x']].map(([v, l]) => `<option value="${v}" ${replay.speed === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-rp="stop" class="pc-wide" title="Back to the latest bar">Jump to real-time</button>`;
+  }
+  rpBar.addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (!b || b.tagName === 'SELECT') return; const a = b.dataset.rp; if (a === 'stop') replayStop(); else if (a === 'play') replayPlay(true); else if (a === 'pause') replayPlay(false); else if (a === 'step') replayStep(); else if (a === 'pick') { replayPlay(false); replay.pick = true; root.classList.add('pc-rpick'); paintReplay(); } });
+  rpBar.addEventListener('change', (e) => { if (e.target.dataset.rp === 'speed') { replay.speed = +e.target.value; if (replay.play) replayPlay(true); } });
+
+  /* ---------------- indicator templates (TradingView: one on the free plan, unlimited on paid; here unlimited) ---------------- */
+  const tplAll = () => load(ITPL, {});
+  function tplSave(name) { const a = tplAll(); a[name] = S.inds.map(({ id, inp, sty: st, hidden }) => ({ id, inp, sty: st, hidden })); save(ITPL, a); }
+  function tplApply(name) { const t = tplAll()[name]; if (!t) return; S.inds = t.map((x) => ({ ...JSON.parse(JSON.stringify(x)), u: uid() })); persist(); build(); }
+  function tplDel(name) { const a = tplAll(); delete a[name]; save(ITPL, a); }
+
   /* ---------------- legend (TradingView: symbol line, OHLC + change, then one row per indicator) ---------------- */
   function legend(i) {
+    if (!view.length) return;
     if (i < 0 || i >= view.length) i = view.length - 1;
     lastIdx = i;
     const b = view[i], pb = view[i - 1], chg = pb ? b.c - pb.c : 0, pc = pb ? (100 * chg) / pb.c : 0;
-    const col = chg >= 0 ? S.up : S.dn;
+    const col = chg >= 0 ? S.up : S.dn, prec = C.prec === 'def' ? 2 : +C.prec, p2 = (v) => f2(v, prec);
     const T = theme();
-    const rows = [`<div class="pc-lg pc-lg-main"><b>${esc(sym)}</b><span class="pc-mut">· ${S.tf === 'D' ? '1D' : S.tf === 'W' ? '1W' : '1M'} · NSE</span>
-      <span class="pc-ohlc" style="--c:${col}">O<i>${f2(b.o)}</i> H<i>${f2(b.h)}</i> L<i>${f2(b.l)}</i> C<i>${f2(b.c)}</i> <i>${chg >= 0 ? '+' : ''}${f2(chg)} (${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%)</i></span></div>`];
+    const L = view[view.length - 1], LP = view[view.length - 2], dch = LP ? L.c - LP.c : 0;
+    const main1 = [C.title ? `<b>${esc(C.titleMode === 'name' && opt.name ? opt.name : sym)}</b><span class="pc-mut">· ${TFN[S.tf][0]} · NSE${cut ? ' · Replay' : ''}</span>` : '',
+      C.vals ? `<span class="pc-ohlc" style="--c:${col}">O<i>${p2(b.o)}</i> H<i>${p2(b.h)}</i> L<i>${p2(b.l)}</i> C<i>${p2(b.c)}</i>${C.chgVals ? ` <i>${chg >= 0 ? '+' : ''}${p2(chg)} (${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%)</i>` : ''}</span>` : (C.chgVals ? `<span class="pc-ohlc" style="--c:${col}"><i>${chg >= 0 ? '+' : ''}${p2(chg)} (${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%)</i></span>` : ''),
+      C.volSL ? `<span class="pc-ohlc">Vol <i>${fv(b.v)}</i></span>` : '',
+      C.dayChg && LP ? `<span class="pc-ohlc" style="--c:${dch >= 0 ? S.up : S.dn}">Last day <i>${dch >= 0 ? '+' : ''}${p2(dch)} (${((100 * dch) / LP.c).toFixed(2)}%)</i></span>` : ''].join(' ');
+    const rows = [`<div class="pc-lg pc-lg-main">${main1}</div>`];
+    S.cmp.forEach((c, k) => {
+      const s2 = cmpSer[c.s], d = s2?.dataByIndex?.(i), v = d?.value;
+      rows.push(`<div class="pc-lg ${c.hidden ? 'pc-off' : ''}" data-cs="${esc(c.s)}"><span class="pc-nm"><span class="pc-dot" style="background:${c.c || PAL[k % PAL.length]}"></span>${esc(c.s)}</span> ${v != null ? `<i style="color:${c.c || PAL[k % PAL.length]}">${p2(v)}</i>` : ''}
+        <span class="pc-lgb"><button data-cm="eye" title="${c.hidden ? 'Show' : 'Hide'}">${svg(c.hidden ? 'M3 3l18 18M2 12s4-6 10-6c2 0 3.6.6 5 1.4M22 12s-4 6-10 6c-2 0-3.6-.6-5-1.4' : 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 15)}</button><button data-cm="del" title="Remove">${svg('M6 6l12 12M18 6L6 18', 15)}</button></span></div>`);
+    });
     const byPane = {};
     series.forEach((x) => {
       const { it, def, out } = x;
       const inp = { ...defInputs(it.id), ...it.inp };
-      const args = def.inputs.filter(([k]) => k !== 'src' && k !== 'div').map(([k]) => inp[k]).join(' ');
-      let vals;
-      if (def.kind === 'vol') vals = `<i style="color:${alpha(chg >= 0 ? S.up : S.dn, 1)}">${fv(bars[i]?.v)}</i>${inp.ma > 0 ? ` <i style="color:${sty(it, def.plots[0]).c}">${fv(out.ma[i])}</i>` : ''}`;
-      else vals = def.plots.map((pl) => (out[pl.k]?.[i] == null ? '' : `<i style="color:${sty(it, pl).c}">${fnum(out[pl.k][i])}</i>`)).join(' ');
-      const row = `<div class="pc-lg ${it.hidden ? 'pc-off' : ''}" data-u="${it.u}"><span class="pc-nm">${esc(def.kind === 'vol' ? 'Vol' : def.short || def.name)}${args ? ` <span class="pc-mut">${esc(args)}</span>` : ''}</span> ${vals}
-        <span class="pc-lgb"><button data-lg="eye" title="${it.hidden ? 'Show' : 'Hide'}">${svg(it.hidden ? 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 2 12s4 6 10 6a9.6 9.6 0 0 0 5.4-1.6' : 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 15)}</button>${def.inputs.length || def.plots.length ? `<button data-lg="set" title="Settings">${svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', 15)}</button>` : ''}<button data-lg="del" title="Remove">${svg('M6 6l12 12M18 6L6 18', 15)}</button></span></div>`;
+      const args = C.iInputs ? def.inputs.filter(([k]) => k !== 'src' && k !== 'div' && k !== 'ty').map(([k]) => inp[k]).join(' ') : '';
+      let vals = '';
+      if (C.iValues) {
+        if (def.kind === 'vol') vals = `<i style="color:${alpha(chg >= 0 ? S.up : S.dn, 1)}">${fv(bars[i]?.v)}</i>${inp.ma > 0 ? ` <i style="color:${sty(it, def.plots[0]).c}">${fv(out.ma[i])}</i>` : ''}`;
+        else vals = def.plots.map((pl) => (out[pl.k]?.[i] == null ? '' : `<i style="color:${sty(it, pl).c}">${fnum(out[pl.k][i])}</i>`)).join(' ');
+      }
+      const nm = C.iTitles ? esc(def.kind === 'vol' ? 'Vol' : def.kind === 'on' ? `${inp.ty || 'EMA'} on ${it.onName || ''}` : def.short || def.name) : '';
+      const row = `<div class="pc-lg ${it.hidden ? 'pc-off' : ''}" data-u="${it.u}"><span class="pc-nm">${nm}${args ? ` <span class="pc-mut">${esc(args)}</span>` : ''}</span> ${vals}
+        <span class="pc-lgb"><button data-lg="eye" title="${it.hidden ? 'Show' : 'Hide'}">${svg(it.hidden ? 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 2 12s4 6 10 6a9.6 9.6 0 0 0 5.4-1.6' : 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 15)}</button>${def.inputs.length || def.plots.length ? `<button data-lg="set" title="Settings">${svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', 15)}</button>` : ''}<button data-lg="del" title="Remove">${svg('M6 6l12 12M18 6L6 18', 15)}</button><button data-lg="more" title="More options">${svg('M6 12h.01M12 12h.01M18 12h.01', 15)}</button></span></div>`;
       (byPane[x.pane] ||= []).push(row);
     });
-    (byPane[0] || []).forEach((r) => rows.push(r));
-    let html = `<div class="pc-legblk" style="top:6px">${rows.join('')}</div>`;
+    const p0 = byPane[0] || [];
+    if (p0.length && !S.legOff) p0.forEach((r) => rows.push(r));
+    if (p0.length) rows.push(`<div class="pc-lg pc-fold"><button data-lg="fold" title="${S.legOff ? 'Show indicator legend' : 'Hide indicator legend'}">${svg(S.legOff ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6', 14)}${S.legOff ? `<span>${p0.length}</span>` : ''}</button></div>`);
+    const bgc = C.iBg ? ' pc-lgbg' : '';
+    let html = `<div class="pc-legblk${bgc}" style="top:6px;left:${scW('left')}px">${rows.join('')}</div>`;
     const ps = ch.panes(), top0 = box.getBoundingClientRect().top;
-    ps.slice(1).forEach((p, k) => { const e = p.getHTMLElement(); if (!e || !byPane[k + 1]) return; html += `<div class="pc-legblk" style="top:${Math.round(e.getBoundingClientRect().top - top0 + 4)}px">${byPane[k + 1].join('')}</div>`; });
+    ps.slice(1).forEach((p, k) => { const e = p.getHTMLElement(); if (!e || !byPane[k + 1]) return; html += `<div class="pc-legblk${bgc}" style="top:${Math.round(e.getBoundingClientRect().top - top0 + 4)}px;left:${scW('left')}px">${byPane[k + 1].join('')}</div>`; });
     legs.innerHTML = html;
     legs.style.color = T.text;
   }
@@ -268,8 +624,9 @@ export async function mount(el, sym, opt = {}) {
   }
 
   /* ---------------- drawings: our own layer over the price pane ---------------- */
-  const priceW = () => { try { return ch.priceScale('right').width(); } catch { return 60; } };
-  const paneRect = () => { const e = ch.panes()[0].getHTMLElement(); const r = e.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width - priceW(), h: r.height }; };
+  const scW = (id) => { try { return ch.options()[id === 'left' ? 'leftPriceScale' : 'rightPriceScale'].visible ? ch.priceScale(id).width() : 0; } catch { return 0; } };
+  const priceW = () => scW('right') + scW('left');
+  const paneRect = () => { const e = ch.panes()[0].getHTMLElement(); const r = e.getBoundingClientRect(), s = stage.getBoundingClientRect(), lw = scW('left'); return { x: r.left - s.left + lw, y: r.top - s.top, w: r.width - priceW(), h: r.height }; };
   const idxOf = (d) => { let lo = 0, hi = bars.length - 1; if (d > bars[hi].t) return hi + Math.round((Date.parse(d) - Date.parse(bars[hi].t)) / 86400000 / CAL[S.tf]); if (d <= bars[0].t) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].t <= d) lo = m; else hi = m - 1; } return lo; };
   const dateOf = (l) => { const i = Math.round(l), n = bars.length; if (i < n) return bars[Math.max(0, i)].t; return new Date(Date.parse(bars[n - 1].t) + (i - n + 1) * CAL[S.tf] * 86400000).toISOString().slice(0, 10); };
   // magnet: 1 weak (snaps only near a bar's open / high / low / close), 2 strong (always snaps)
@@ -299,6 +656,8 @@ export async function mount(el, sym, opt = {}) {
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, R.w, R.h);
+    if (vpIt && !vpIt.hidden) drawVP(g, R);
+    if (goMark) { const gx = ch.timeScale().logicalToCoordinate(idxOf(goMark)); if (gx != null) { g.save(); g.fillStyle = alpha('#2962FF', 0.18); g.fillRect(gx - 4, 0, 8, R.h); g.restore(); } }
     if (!S.hide) draws.forEach((d) => kit.render(g, d, R, d === sel));
     if (placing) kit.render(g, placing, R, !free);
     if (tmp) kit.render(g, tmp, R, false);
@@ -332,6 +691,7 @@ export async function mount(el, sym, opt = {}) {
     const s = stage.getBoundingClientRect(), x = e.clientX - s.left, y = e.clientY - s.top, R = paneRect();
     if (x < R.x || x > R.x + R.w || y < R.y || y > R.y + R.h) return;         // only the price pane takes drawings
     const cx = x - R.x, cy = y - R.y;
+    if (replay?.pick) { e.stopPropagation(); e.preventDefault(); eat = true; const lg = ch.timeScale().coordinateToLogical(cx); if (lg != null) replayPick(lg); return; }
     if (tmp && !placing) { tmp = null; dirty(); }
     let t = tool;
     if (idle() && e.shiftKey && !placing) t = 'ruler';                          // TradingView: shift + click measures
@@ -427,15 +787,19 @@ export async function mount(el, sym, opt = {}) {
     const act = b.dataset.add ? 'add' : b.dataset.col ? 'col' : b.dataset.cat ? 'cat' : b.dataset.m;
     if (modalAct && modalAct(modal, act, b) === true) closeModal();
   });
-  function indDialog() {
-    let cat = 'All', q = '';
-    const list = () => Object.entries(IND).filter(([, d]) => (cat === 'All' || d.cat === cat) && (!q || `${d.name} ${d.short || ''}`.toLowerCase().includes(q)));
-    const paint2 = () => { modal.querySelector('.pc-ilist').innerHTML = list().map(([k, d]) => `<button data-add="${k}"><span>${esc(d.name)}</span><small>${esc(d.cat)}${S.inds.some((x) => x.id === k) ? ' · on chart' : ''}</small></button>`).join('') || '<p class="pc-mut">Nothing matches.</p>'; modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); };
+  function indDialog(tpl = false) {
+    let cat = tpl ? 'Templates' : 'All', q = '';
+    const list = () => Object.entries(IND).filter(([k, d]) => k !== 'maon' && (cat === 'All' || d.cat === cat) && (!q || `${d.name} ${d.short || ''}`.toLowerCase().includes(q)));
+    const tplHtml = () => { const t = tplAll(), ks = Object.keys(t); return `<div class="pc-tplrow"><input class="pc-tplname" placeholder="Name for the indicators on the chart now" maxlength="40" aria-label="Template name"><button data-m="tsave" class="pc-ok">Save</button></div>${ks.length ? ks.map((k) => `<div class="pc-tplrow"><button data-m="tapply" data-n="${esc(k)}" class="pc-tplb"><span>${esc(k)}</span><small>${t[k].length} indicator${t[k].length === 1 ? '' : 's'}</small></button><button data-m="tdel" data-n="${esc(k)}" title="Delete">${svg('M6 6l12 12M18 6L6 18', 14)}</button></div>`).join('') : '<p class="pc-mut">No templates yet. Set up your indicators, give them a name and press Save. Applying a template replaces the indicators on the chart.</p>'}`; };
+    const paint2 = () => { if (cat === 'Templates') { modal.querySelector('.pc-ilist').innerHTML = tplHtml(); modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); return; } modal.querySelector('.pc-ilist').innerHTML = list().map(([k, d]) => `<button data-add="${k}"><span>${esc(d.name)}</span><small>${esc(d.cat)}${S.inds.some((x) => x.id === k) ? ' · on chart' : ''}</small></button>`).join('') || '<p class="pc-mut">Nothing matches.</p>'; modal.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat)); };
     openModal(`<div class="pc-dh"><h3>Indicators</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
       <input class="pc-search" placeholder="Search" aria-label="Search indicators">
-      <div class="pc-ibody"><div class="pc-cats">${['All', ...CATS].map((c) => `<button data-cat="${c}">${c === 'Aastra' ? 'Aastra (ours)' : c}</button>`).join('')}</div><div class="pc-ilist"></div></div>
+      <div class="pc-ibody"><div class="pc-cats">${['All', ...CATS, 'Templates'].map((c) => `<button data-cat="${c}">${c === 'Aastra' ? 'Aastra (ours)' : c}</button>`).join('')}</div><div class="pc-ilist"></div></div>
       <p class="pc-mut pc-fine">Worked out from NSE daily prices with the standard formulas. Click to add; add the same one twice for two lengths.</p>`, (m, act, b) => {
       if (act === 'cat') { cat = b.dataset.cat; paint2(); return; }
+      if (act === 'tsave') { const n = m.querySelector('.pc-tplname').value.trim(); if (!n) { m.querySelector('.pc-tplname').focus(); return; } tplSave(n); paint2(); return; }
+      if (act === 'tapply') { tplApply(b.dataset.n); return true; }
+      if (act === 'tdel') { tplDel(b.dataset.n); paint2(); return; }
       if (act === 'add') { const id = b.dataset.add; if (id === 'vol' && S.inds.some((x) => x.id === 'vol')) return; S.inds.push({ u: uid(), id, inp: defInputs(id) }); persist(); build(); paint2(); }
     });
     modal.classList.add('pc-wide-dlg');
@@ -449,30 +813,107 @@ export async function mount(el, sym, opt = {}) {
     const inp = { ...defInputs(it.id), ...it.inp };
     const SRC = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'];
     openModal(`<div class="pc-dh"><h3>${esc(def.name)}</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
-      ${def.inputs.length ? '<p class="pc-sec">Inputs</p>' : ''}${def.inputs.map(([k, l, v]) => k === 'src'
+      ${def.inputs.length ? '<p class="pc-sec">Inputs</p>' : ''}${def.inputs.map(([k, l, v, opts]) => opts
+        ? `<label class="pc-f"><span>${esc(l)}</span><select data-in="${k}">${opts.map((s) => `<option ${inp[k] === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`
+        : k === 'src'
         ? `<label class="pc-f"><span>${esc(l)}</span><select data-in="${k}">${SRC.map((s) => `<option ${inp[k] === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`
         : `<label class="pc-f"><span>${esc(l)}</span><input type="number" step="${String(v).includes('.') ? '0.01' : '1'}" data-in="${k}" value="${esc(inp[k])}"></label>`).join('')}
       ${def.plots.length ? '<p class="pc-sec">Style</p>' : ''}${def.plots.map((pl) => { const st = sty(it, pl); return `<label class="pc-f"><span>${esc(pl.name)}</span><span><input type="color" data-pc-c="${pl.k}" value="${st.c}"> <select data-pc-w="${pl.k}">${[1, 2, 3, 4].map((w) => `<option ${st.w === w ? 'selected' : ''}>${w}</option>`).join('')}</select></span></label>`; }).join('')}
       <div class="pc-btns"><button data-m="def">Defaults</button><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="ok" class="pc-ok">Ok</button></div>`, (m, act) => {
       if (act === 'def') { it.inp = defInputs(it.id); delete it.sty; persist(); build(); return true; }
       if (act === 'ok') {
-        const ni = {}; m.querySelectorAll('[data-in]').forEach((x) => { const k = x.dataset.in; ni[k] = k === 'src' ? x.value : Number(x.value); if (k !== 'src' && !isFinite(ni[k])) ni[k] = defInputs(it.id)[k]; });
+        const ni = {}; m.querySelectorAll('[data-in]').forEach((x) => { const k = x.dataset.in; ni[k] = x.tagName === 'SELECT' ? x.value : Number(x.value); if (x.tagName !== 'SELECT' && !isFinite(ni[k])) ni[k] = defInputs(it.id)[k]; });
         Object.keys(ni).forEach((k) => { if (/^(n|k|an|t|s|d|f|g|ks|r|a|b|c)$/.test(k) && def.inputs.find((q) => q[0] === k)?.[2] >= 1) ni[k] = Math.max(1, Math.min(500, Math.round(ni[k]))); });
         it.inp = ni; it.sty = {}; m.querySelectorAll('[data-pc-c]').forEach((x) => { it.sty[x.dataset.pcC] = { c: x.value, w: +m.querySelector(`[data-pc-w="${x.dataset.pcC}"]`).value }; });
         persist(); build(); return true;
       }
     });
   }
-  function chartSettings() {
-    openModal(`<div class="pc-dh"><h3>Chart settings</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
-      <label class="pc-f"><span>Rising candles</span><input type="color" data-s="up" value="${S.up}"></label>
-      <label class="pc-f"><span>Falling candles</span><input type="color" data-s="dn" value="${S.dn}"></label>
-      <label class="pc-f"><span>Grid lines</span><input type="checkbox" data-s="grid" ${S.grid ? 'checked' : ''}></label>
-      <p class="pc-mut pc-fine">Light or dark follows the site's switch. Settings and drawings stay in this browser.</p>
-      <div class="pc-btns"><button data-m="reset">Reset everything</button><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="okset" class="pc-ok">Ok</button></div>`, (m, act) => {
-      if (act === 'reset') { if (!confirm('Reset the chart to how it started? (Drawings stay.)')) return; Object.assign(S, DEFAULT()); persist(); build(false); return true; }
-      if (act === 'okset') { S.up = m.querySelector('[data-s="up"]').value; S.dn = m.querySelector('[data-s="dn"]').value; S.grid = m.querySelector('[data-s="grid"]').checked; persist(); build(); return true; }
+  // Settings window: TradingView's tabs and rows (REA capture 19-Dec-2026). Trading and Alerts tabs are left out:
+  // we place no orders and send no alerts. Template: save these settings as your default, or go back to TradingView's.
+  function chartSettings(tab = 'symbol') {
+    const T = theme();
+    const ck = (k, l) => `<label class="pc-f pc-ck2"><span><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}> ${esc(l)}</span></label>`;
+    const col = (k, def) => `<input type="color" data-c="${k}" value="${C[k] || def}">`;
+    const sel = (k, opts) => `<select data-c="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(C[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const num = (k, mn, mx, suf = '') => `<span class="pc-num"><input type="number" data-c="${k}" min="${mn}" max="${mx}" value="${C[k]}">${suf ? ` <span class="pc-mut">${suf}</span>` : ''}</span>`;
+    const row = (l, ctl) => `<label class="pc-f"><span>${esc(l)}</span><span class="pc-ctl">${ctl}</span></label>`;
+    const TABS = [['symbol', 'Symbol', 'M4 17l5-6 4 3 7-8'], ['status', 'Status line', 'M4 6h16M4 12h10M4 18h7'], ['scales', 'Scales and lines', 'M4 4v16h16M8 14l3-3 3 2 5-5'], ['canvas', 'Canvas', 'M4 5h16v14H4zM4 9h16'], ['events', 'Events', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5']];
+    const pane = {
+      symbol: `<p class="pc-sec">Candles</p>
+        ${ck('prev', 'Color bars based on previous close')}
+        ${row('Body', `<input type="checkbox" data-c="body" ${C.body ? 'checked' : ''}> <input type="color" data-s="up" value="${S.up}"> <input type="color" data-s="dn" value="${S.dn}">`)}
+        ${row('Borders', `<input type="checkbox" data-c="border" ${C.border ? 'checked' : ''}> ${col('oUp', S.up)} ${col('oDn', S.dn)}`)}
+        ${row('Wick', `<input type="checkbox" data-c="wick" ${C.wick ? 'checked' : ''}> ${col('wUp', S.up)} ${col('wDn', S.dn)}`)}
+        <p class="pc-sec">Data modification</p>
+        ${row('Precision', sel('prec', [['def', 'Default'], ['0', '1'], ['1', '0.1'], ['2', '0.01'], ['3', '0.001']]))}
+        ${row('Time zone', sel('tz', [['IST', '(UTC+5:30) Kolkata'], ['EXCH', 'Exchange (NSE)'], ['UTC', 'UTC']]))}
+        <p class="pc-mut pc-fine">Prices are NSE daily closes, adjusted for splits and bonuses.</p>`,
+      status: `<p class="pc-sec">Symbol</p>
+        ${row('Title', `<input type="checkbox" data-c="title" ${C.title ? 'checked' : ''}> ${sel('titleMode', [['sym', 'Symbol'], ['name', 'Description']])}`)}
+        ${ck('vals', 'Chart values (open, high, low, close)')}${ck('chgVals', 'Bar change values')}${ck('volSL', 'Volume')}${ck('dayChg', 'Last day change values')}
+        <p class="pc-sec">Indicators</p>
+        ${ck('iTitles', 'Titles')}${ck('iInputs', 'Inputs')}${ck('iValues', 'Values')}${ck('iBg', 'Background')}`,
+      scales: `<p class="pc-sec">Price scale</p>
+        ${row('Scale mode', sel('mode', [['0', 'Regular'], ['2', 'Percent'], ['3', 'Indexed to 100'], ['1', 'Logarithmic']]))}
+        ${ck('inv', 'Invert scale')}${ck('left', 'Price scale on the left')}
+        <p class="pc-sec">Price labels and lines</p>
+        ${ck('lastLbl', 'Symbol last value label')}${ck('lastLine', 'Symbol last price line')}${ck('indLbl', 'Indicators last value')}${ck('hiLo', 'High and low lines (bars on screen)')}
+        <p class="pc-sec">Time scale</p>
+        ${ck('dow', 'Day of week on labels')}
+        ${row('Date format', sel('dfmt', DFMTS))}`,
+      canvas: `<p class="pc-sec">Chart basic styles</p>
+        ${row('Background', `${sel('bgType', [['solid', 'Solid'], ['grad', 'Gradient']])} ${col('bg', T.bg)} ${col('bg2', T.bg)}`)}
+        ${row('Vertical grid lines', `<input type="checkbox" data-c="vGrid" ${C.vGrid ? 'checked' : ''}> ${col('gridC', T.grid.startsWith('#') ? T.grid.slice(0, 7) : '#2A2E39')}`)}
+        ${row('Horizontal grid lines', `<input type="checkbox" data-c="hGrid" ${C.hGrid ? 'checked' : ''}>`)}
+        ${row('Crosshair', col('crossC', T.cross.startsWith('#') ? T.cross.slice(0, 7) : '#9598A1'))}
+        ${ck('wm', 'Watermark (symbol in the middle)')}
+        <p class="pc-sec">Scales</p>
+        ${row('Text', `${col('sTxt', T.text.startsWith('#') ? T.text.slice(0, 7) : '#B2B5BE')} ${sel('sFs', [10, 11, 12, 13, 14, 16].map((v) => [v, v]))}`)}
+        <p class="pc-sec">Buttons</p>
+        ${row('Zoom and scroll buttons', sel('nav', [['hover', 'Visible on mouse over'], ['always', 'Always visible'], ['never', 'Always invisible']]))}
+        <p class="pc-sec">Margins</p>
+        ${row('Top', num('mTop', 0, 40, '%'))}${row('Bottom', num('mBot', 0, 40, '%'))}${row('Right', num('mRight', 0, 100, 'bars'))}`,
+      events: `${ck('evRes', 'Results days (R marks under the bars)')}<p class="pc-mut pc-fine">Dividends, splits and news marks need corporate-action data on the chart files; not drawn yet.</p>`,
+    };
+    openModal(`<div class="pc-dh"><h3>Settings</h3><button data-m="close" title="Close">${svg('M6 6l12 12M18 6L6 18')}</button></div>
+      <div class="pc-setb"><div class="pc-cats">${TABS.map(([k, l, ic]) => `<button data-m="tab" data-t="${k}" class="${k === tab ? 'on' : ''}">${svg(ic, 16)} ${l}</button>`).join('')}</div>
+      <div class="pc-setp">${TABS.map(([k]) => `<div data-tp="${k}" ${k === tab ? '' : 'hidden'}>${pane[k]}</div>`).join('')}</div></div>
+      <div class="pc-btns"><select class="pc-tplsel" aria-label="Template"><option value="">Template</option><option value="save">Save as default</option><option value="apply">Apply my default</option><option value="tv">TradingView's defaults</option></select><button data-m="reset" class="pc-danger">Reset chart</button><span class="pc-grow"></span><button data-m="close">Cancel</button><button data-m="okset" class="pc-ok">Ok</button></div>`, (m, act, b) => {
+      if (act === 'tab') { m.querySelectorAll('[data-m="tab"]').forEach((x) => x.classList.toggle('on', x === b)); m.querySelectorAll('[data-tp]').forEach((x) => { x.hidden = x.dataset.tp !== b.dataset.t; }); return; }
+      if (act === 'reset') { if (!confirm('Reset the chart to how it started? (Drawings stay.)')) return; const keep = { ...CFG() }; Object.assign(S, DEFAULT()); Object.keys(C).forEach((k) => delete C[k]); Object.assign(C, keep); S.cfg = C; persist(); build(false); return true; }
+      if (act === 'okset') {
+        m.querySelectorAll('[data-c]').forEach((x) => {
+          const k = x.dataset.c;
+          if (k === 'mode') { S.mode = +x.value; return; }
+          if (k === 'inv') { S.invert = x.checked; return; }
+          if (x.type === 'checkbox') C[k] = x.checked;
+          else if (x.type === 'number') C[k] = Math.max(+x.min, Math.min(+x.max, Math.round(+x.value || 0)));
+          else if (x.type === 'color') { const t = theme(), base = { bg: t.bg, bg2: t.bg, gridC: t.grid, crossC: t.cross, sTxt: t.text, oUp: S.up, oDn: S.dn, wUp: S.up, wDn: S.dn }[k]; C[k] = base && x.value.toLowerCase() === String(base).toLowerCase().slice(0, 7) && !C[k] ? '' : x.value; }
+          else C[k] = k === 'sFs' ? +x.value : x.value;
+        });
+        S.up = m.querySelector('[data-s="up"]').value; S.dn = m.querySelector('[data-s="dn"]').value;
+        stage.querySelector('.pc-nav').dataset.nav = C.nav;
+        persist(); build(); tick(); return true;
+      }
     });
+    modal.classList.add('pc-wide-dlg');
+    modal.querySelector('.pc-tplsel').addEventListener('change', (e) => {
+      const v = e.target.value; e.target.value = '';
+      if (v === 'save') { save('aastra_pro_cfg_default', { cfg: C, up: S.up, dn: S.dn }); toast('Saved as your default settings'); }
+      else if (v === 'apply' || v === 'tv') { const d = v === 'tv' ? { cfg: CFG(), up: DEFAULT().up, dn: DEFAULT().dn } : load('aastra_pro_cfg_default', null); if (!d) { toast('No saved default yet'); return; } Object.keys(C).forEach((k) => delete C[k]); Object.assign(C, CFG(), d.cfg); S.up = d.up; S.dn = d.dn; persist(); build(); closeModal(); chartSettings(tab); }
+    });
+  }
+  // the three-dot menu on an indicator's legend row
+  function indItems(it) {
+    const def = IND[it.id], nm = def.kind === 'vol' ? 'Volume' : def.short || def.name;
+    const items = [{ h: nm }];
+    if (def.inputs.length || def.plots.length) items.push({ k: 'set', t: 'Settings…', run: () => setDialog(it.u) });
+    items.push({ k: 'eye', t: it.hidden ? 'Show' : 'Hide', run: () => { it.hidden = !it.hidden; persist(); build(); } });
+    if (def.kind !== 'vp' && def.kind !== 'mark') items.push({ k: 'on', t: `Add indicator on ${nm}: moving average`, run: () => { S.inds.push({ u: uid(), id: 'maon', on: it.u, inp: defInputs('maon') }); persist(); build(); } });
+    if (def.kind !== 'vol') items.push({ k: 'dup', t: 'Duplicate', run: () => { const c = JSON.parse(JSON.stringify(it)); c.u = uid(); S.inds.push(c); persist(); build(); } });
+    items.push({ k: 'tpl', t: 'Save indicators as a template…', run: () => indDialog(true) }, '-', { k: 'del', t: 'Remove', run: () => { S.inds = S.inds.filter((x) => x !== it && x.on !== it.u); persist(); build(); } });
+    return items;
   }
 
   /* ---------------- top / left / bottom bars ---------------- */
@@ -491,17 +932,22 @@ export async function mount(el, sym, opt = {}) {
     g.drawImage(c, 0, 0);
     if (!S.hide) g.drawImage(cv, R.x * k, (R.y - box.offsetTop) * k, R.w * k, R.h * k);
     g.font = `${12 * k}px -apple-system, "Trebuchet MS", Roboto, sans-serif`; g.fillStyle = theme().muted;
-    g.fillText(`${sym} · NSE · ${S.tf === 'D' ? 'Daily' : S.tf === 'W' ? 'Weekly' : 'Monthly'} · aastrafinai.com`, 10 * k, (out.height - 34 * k));
+    g.fillText(`${sym} · NSE · ${TFN[S.tf][1]} · aastrafinai.com`, 10 * k, (out.height - 34 * k));
     const a = document.createElement('a'); a.download = `${sym}_${bars[bars.length - 1].t}.png`; a.href = out.toDataURL('image/png'); a.click();
   }
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || modal.contains(b)) return;
     const menu = root.querySelector('[data-menu="type"]');
-    if (b.dataset.tf) { S.tf = b.dataset.tf; persist(); build(false); return; }
+    if (b.closest('.pc-ctx')) return;
+    hideCtx();
+    if (b.dataset.tf) { root.querySelector('[data-menu="tfm"]').hidden = true; S.tf = b.dataset.tf; persist(); if (replay) replayStop(); build(false); return; }
+    if (b.dataset.nv) { const v = b.dataset.nv; if (v === 'in') zoomBy(0.8); else if (v === 'out') zoomBy(1.25); else if (v === 'l') scrollBy(-10); else if (v === 'r') scrollBy(10); else if (v === 'rt') ch.timeScale().scrollToRealTime(); else resetView(); return; }
+    if (b.dataset.cm) { const c = S.cmp.find((x) => x.s === b.closest('[data-cs]')?.dataset.cs); if (!c) return; if (b.dataset.cm === 'eye') c.hidden = !c.hidden; else S.cmp = S.cmp.filter((x) => x !== c); persist(); build(); return; }
+    if (b.dataset.lg === 'fold') { S.legOff = !S.legOff; persist(); legend(lastIdx); return; }
     if (b.dataset.type) { S.type = b.dataset.type; menu.hidden = true; persist(); build(); return; }
     if (b.dataset.rg != null) { setRange(b.dataset.rg); return; }
-    if (b.dataset.mode != null) { S.mode = +b.dataset.mode; persist(); main.priceScale().applyOptions({ mode: S.mode }); paintBars(); return; }
+    if (b.dataset.mode != null) { S.mode = +b.dataset.mode; persist(); applyMode(); paintBars(); return; }
     if (b.dataset.fly) { openFly(b.dataset.fly, b); return; }
     if (b.dataset.tool) { const inFly = !!b.closest('.pc-fly'); closeFly(); const k = b.dataset.tool; setTool(tool === k && !idle() && !inFly ? S.cur : k); return; }
     if (b.dataset.mag) { S.magMode = +b.dataset.mag; S.magnet = S.magMode; closeFly(); persist(); paintBars(); return; }
@@ -518,18 +964,25 @@ export async function mount(el, sym, opt = {}) {
       if (!it) return;
       if (b.dataset.lg === 'eye') { it.hidden = !it.hidden; persist(); build(); }
       else if (b.dataset.lg === 'set') setDialog(u);
-      else if (b.dataset.lg === 'del') { S.inds = S.inds.filter((x) => x !== it); persist(); build(); }
+      else if (b.dataset.lg === 'del') { S.inds = S.inds.filter((x) => x !== it && x.on !== it.u); persist(); build(); }
+      else if (b.dataset.lg === 'more') { const r = b.getBoundingClientRect(); showCtx(r.left, r.bottom + 2, indItems(it)); }
       return;
     }
     const a = b.dataset.pc;
     closeFly();
-    if (a === 'type') { const r = b.getBoundingClientRect(); menu.style.left = `${r.left}px`; menu.style.top = `${r.bottom}px`; menu.hidden = !menu.hidden; return; }
-    menu.hidden = true;
+    const tfm = root.querySelector('[data-menu="tfm"]');
+    if (a === 'type' || a === 'tfm') { const m = a === 'type' ? menu : tfm, o = a === 'type' ? tfm : menu, r = b.getBoundingClientRect(); o.hidden = true; m.style.left = `${r.left}px`; m.style.top = `${r.bottom}px`; m.hidden = !m.hidden; return; }
+    menu.hidden = true; tfm.hidden = true;
+    if (a === 'tz') { const r = b.getBoundingClientRect(); showCtx(r.left, r.top - 4 - 190, timeItems()); return; }
     if (a === 'ind') indDialog();
     else if (a === 'undo') { if (undo.length) { redo.push(snap()); draws = JSON.parse(undo.pop()); sel = null; commit(); } }
     else if (a === 'redo') { if (redo.length) { undo.push(snap()); draws = JSON.parse(redo.pop()); sel = null; commit(); } }
     else if (a === 'shot') shot();
     else if (a === 'set') chartSettings();
+    else if (a === 'cmp') cmpDialog();
+    else if (a === 'replay') { if (replay) replayStop(); else replayStart(); }
+    else if (a === 'tree') toggleTree();
+    else if (a === 'goto') gotoDialog();
     else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else (opt.fsRoot || root).requestFullscreen?.(); }
     else if (a === 'sym') opt.onSym?.();
     else if (a === 'clear') clearOpt('draw');
@@ -545,6 +998,15 @@ export async function mount(el, sym, opt = {}) {
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); root.querySelector('[data-pc="undo"]').click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); root.querySelector('[data-pc="redo"]').click(); }
     else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'r') { e.preventDefault(); setTool('rect'); }
+    else if (e.altKey && 'rilpgn'.includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      const k = e.key.toLowerCase();
+      if (k === 'r') resetView(); else if (k === 'i') { S.invert = !S.invert; persist(); applyMode(); dirty(); } else if (k === 'l') setMode(S.mode === 1 ? 0 : 1); else if (k === 'p') setMode(S.mode === 2 ? 0 : 2); else if (k === 'g') gotoDialog();
+      else { const L = view[view.length - 1]; record(); const d = newDraw('text', [{ d: L.t, p: L.c }]); d.t = 'Note'; draws.push(d); sel = d; commit(); editSel(true); }
+    }
+    else if (e.shiftKey && e.key === 'ArrowRight' && replay && !replay.pick) { e.preventDefault(); replayStep(); }
+    else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); scrollBy(e.key === 'ArrowLeft' ? -1 : 1); }
+    else if ((e.ctrlKey || e.metaKey) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); zoomBy(e.key === 'ArrowUp' ? 0.85 : 1.18); }   // plain up / down stay with the page's list
     else if (e.altKey && 'thjvcf'.includes(e.key.toLowerCase())) { e.preventDefault(); setTool({ t: 'trend', h: 'hline', j: 'hray', v: 'vline', c: 'crossl', f: 'fib' }[e.key.toLowerCase()]); }
   });
   stage.addEventListener('pointerdown', onDown, true);
@@ -561,7 +1023,7 @@ export async function mount(el, sym, opt = {}) {
   window.addEventListener('pointermove', onPMove, true);
   window.addEventListener('pointerup', onUp, true);
   document.addEventListener('click', docClick, true);
-  function docClick(e) { if (!root.contains(e.target)) root.querySelector('[data-menu="type"]').hidden = true; if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
+  function docClick(e) { if (!e.target.closest?.('.pc-ctx')) hideCtx(); if (!root.contains(e.target)) { root.querySelector('[data-menu="type"]').hidden = true; root.querySelector('[data-menu="tfm"]').hidden = true; } if (!e.target.closest?.('.pc-fly,[data-fly]')) closeFly(); }
   // pop-out menu of a left-bar group (TradingView's flyout: section titles, icon, name, shortcut)
   function openFly(id, btn) {
     if (!fly.hidden && fly.dataset.id === id) { closeFly(); return; }
@@ -592,10 +1054,10 @@ export async function mount(el, sym, opt = {}) {
     if (k !== 'draw' && S.inds.length) { if (k === 'ind' && !confirm(`Remove all ${S.inds.length} indicators?`)) return; S.inds = []; persist(); build(); }
     paintBars();
   }
-  function docKey(e) { if (e.key !== 'Escape') return; if (!modal.hidden) { e.stopPropagation(); closeModal(); } else if (!fly.hidden) { e.stopPropagation(); closeFly(); } }
+  function docKey(e) { if (e.key !== 'Escape') return; if (!cmenu.hidden) { e.stopPropagation(); hideCtx(); return; } if (!modal.hidden) { e.stopPropagation(); closeModal(); } else if (!fly.hidden) { e.stopPropagation(); closeFly(); } }
   document.addEventListener('keydown', docKey, true);
   const clk = root.querySelector('.pc-clock');
-  const tick = () => { clk.textContent = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + ' IST'; };
+  const tick = () => { const u = C.tz === 'UTC'; clk.textContent = new Date().toLocaleTimeString('en-IN', { timeZone: u ? 'UTC' : 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + (u ? ' UTC' : C.tz === 'EXCH' ? ' (NSE)' : ' IST'); };
   tick();
   const clkT = setInterval(tick, 1000);
   // light / dark switch on the site: rebuild in the new colours
@@ -604,7 +1066,7 @@ export async function mount(el, sym, opt = {}) {
   ro = new ResizeObserver(() => { dirty(); if (ch && lastIdx >= 0) legend(lastIdx); });
   ro.observe(stage);
   function cleanup() {
-    cancelAnimationFrame(raf); clearInterval(clkT); mo.disconnect(); ro?.disconnect();
+    cancelAnimationFrame(raf); clearInterval(clkT); if (replay) clearInterval(replay.t); mo.disconnect(); ro?.disconnect();
     window.removeEventListener('pointermove', onPMove, true); window.removeEventListener('pointerup', onUp, true); ['mousemove', 'touchmove'].forEach((t) => window.removeEventListener(t, swallow, true)); document.removeEventListener('click', docClick, true); document.removeEventListener('keydown', docKey, true);
     try { ch?.remove(); } catch { /* gone */ } ch = null;
   }
