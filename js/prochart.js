@@ -20,8 +20,8 @@
 // push(bar) is ready for a live feed once one is decided. Facts only, no buy / sell words.
 
 import * as LW from '../lib/lwc-5.4.0.mjs';
-import { IND, CATS, heikin, resample, sma, ema, wma } from './prochart_ind.js?v=20261219c';
-import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261219c';
+import { IND, CATS, heikin, resample, sma, ema, wma } from './prochart_ind.js?v=20261219d';
+import { ICONS, TOOLS as DT, GROUPS, GROUP_OF, defColor, defWidth, drawKit, migrate } from './prochart_draw.js?v=20261219d';
 
 const CHART_URL = 'https://raw.githubusercontent.com/sagarpatro604-art/street-ka-dalal/charts/c/';
 const KEY = 'aastra_pro_v1', DKEY = 'aastra_draw_v1';
@@ -1430,6 +1430,8 @@ async function mountOne(el, sym, opt = {}) {
   raf = requestAnimationFrame(loop);
   // live feed hook (not connected: no live prices on our chart for now, site rule of 23-Nov-2026)
   me.push = (bar) => { if (!bar?.t) return; const lastB = daily[daily.length - 1]; if (bar.t === lastB.t) Object.assign(lastB, bar); else if (bar.t > lastB.t) daily.push(bar); build(); };
+  // a page may hand a newer candle that arrives after the chart is drawn (Confluence Desk's today candle): f.later -> bar
+  f.later?.then?.((bar) => { if (!me.dead && bar?.t && bar.t >= daily[daily.length - 1].t) me.push(bar); }).catch(() => {});
   return me;
 }
 
